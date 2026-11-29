@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { AdminClaimReviewCard } from "@/components/admin/AdminClaimReviewCard";
 import { AdminTrendsChart } from "@/components/admin/AdminTrendsChart";
 import { AppHeader } from "@/components/AppHeader";
+import { EmptyPrintState } from "@/components/EmptyPrintState";
+import { PageHeader } from "@/components/PageHeader";
 import { decideOrgChangeAction } from "@/server/actions/org";
 import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
@@ -55,24 +57,48 @@ export default async function AdminPage() {
     <div className="min-h-screen bg-paper text-ink">
       <AppHeader session={session} />
       <main id="main-content" className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-[25px] font-semibold text-ink">Platform admin queues</h1>
-          <Link
-            href="/admin/audit"
-            className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-4 py-2 text-[14px] font-medium text-stamp underline"
-          >
-            Run audit chain check
-          </Link>
-        </div>
+        <PageHeader
+          title="Platform admin register"
+          subtitle="Organization claims, locked-field change requests, fraud cases, appeals, and audit chain."
+          actions={
+            <Link
+              href="/admin/audit"
+              className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-4 py-2 text-[14px] font-medium text-stamp underline hover:bg-paper"
+            >
+              Run audit chain check
+            </Link>
+          }
+        />
+
+        <section
+          aria-label="Queue counts"
+          className="grid grid-cols-1 divide-y divide-rule rounded-[8px] border border-rule bg-sheet sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        >
+          <div className="px-5 py-4">
+            <p className="text-[12.8px] text-muted-ink">Open fraud cases &amp; appeals</p>
+            <p className="mt-1 text-[28px] font-semibold tabular-nums text-ink">{cases.length}</p>
+          </div>
+          <div className="px-5 py-4">
+            <p className="text-[12.8px] text-muted-ink">Pending org claims</p>
+            <p className="mt-1 text-[28px] font-semibold tabular-nums text-ink">{claims.length}</p>
+          </div>
+          <div className="px-5 py-4">
+            <p className="text-[12.8px] text-muted-ink">Change requests</p>
+            <p className="mt-1 text-[28px] font-semibold tabular-nums text-ink">
+              {changeRequests.length}
+            </p>
+          </div>
+        </section>
 
         <section aria-labelledby="admin-cases-heading" className="space-y-4">
           <h2 id="admin-cases-heading" className="text-[20px] font-semibold text-ink">
             Fraud cases &amp; appeals ({cases.length})
           </h2>
           {cases.length === 0 ? (
-            <p className="rounded-[8px] border border-rule bg-sheet p-5 text-[14px] text-muted-ink">
-              No open fraud cases or appeals.
-            </p>
+            <EmptyPrintState
+              title="No open fraud cases or appeals"
+              description="System-opened cases and user reports waiting for review appear here."
+            />
           ) : (
             <ul className="divide-y divide-rule rounded-[8px] border border-rule bg-sheet">
               {cases.map((c) => (

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { EmptyPrintState } from "@/components/EmptyPrintState";
 import { PageHeader } from "@/components/PageHeader";
+import { StatusMark } from "@/components/StatusMark";
 import { formatInr, formatIstDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { requireSession } from "@/server/auth/guards";
@@ -88,20 +89,23 @@ export default async function HrWorkspacePage() {
           }
         />
 
-        <section aria-label="Summary" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-[8px] border border-rule bg-sheet p-4">
-            <p className="text-[12.8px] text-muted-ink">Verification queue</p>
-            <p className="mt-1 text-[25px] font-semibold tabular-nums text-ink">{openQueueCount}</p>
+        <section
+          aria-label="Register summary"
+          className="grid grid-cols-1 divide-y divide-rule rounded-[8px] border border-rule bg-sheet sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        >
+          <div className="px-5 py-4">
+            <p className="text-[12.8px] text-muted-ink">Open verification queue</p>
+            <p className="mt-1 text-[28px] font-semibold tabular-nums text-ink">{openQueueCount}</p>
           </div>
-          <div className="rounded-[8px] border border-rule bg-sheet p-4">
-            <p className="text-[12.8px] text-muted-ink">Issued offers</p>
-            <p className="mt-1 text-[25px] font-semibold tabular-nums text-ink">
+          <div className="px-5 py-4">
+            <p className="text-[12.8px] text-muted-ink">Issued offers (register)</p>
+            <p className="mt-1 text-[28px] font-semibold tabular-nums text-ink">
               {issuedOffers.length}
             </p>
           </div>
-          <div className="rounded-[8px] border border-rule bg-sheet p-4">
+          <div className="px-5 py-4">
             <p className="text-[12.8px] text-muted-ink">Accepted or joined</p>
-            <p className="mt-1 text-[25px] font-semibold tabular-nums text-verified">
+            <p className="mt-1 text-[28px] font-semibold tabular-nums text-verified">
               {acceptedCount}
             </p>
           </div>
@@ -178,24 +182,7 @@ export default async function HrWorkspacePage() {
                       <td className="px-3 py-2.5 tabular-nums">{formatInr(item.annualCtc)}</td>
                       <td className="px-3 py-2.5">{item.offerStatus}</td>
                       <td className="px-3 py-2.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-[12.8px] font-medium ${
-                            item.verificationStatus === "Verified"
-                              ? "text-verified"
-                              : item.verificationStatus === "Rejected"
-                                ? "text-rejected"
-                                : "text-pending"
-                          }`}
-                        >
-                          <span aria-hidden="true">
-                            {item.verificationStatus === "Verified"
-                              ? "●"
-                              : item.verificationStatus === "Rejected"
-                                ? "✕"
-                                : "◐"}
-                          </span>
-                          <span>{item.verificationStatus}</span>
-                        </span>
+                        <StatusMark status={item.verificationStatus} />
                       </td>
                     </tr>
                   ))}

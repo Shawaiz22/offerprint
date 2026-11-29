@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, or } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import {
   can,
   type MembershipForAuth,
@@ -48,6 +49,7 @@ export interface SessionContext {
 
 /** Loads the current authenticated user, active membership, org, and applicable sanctions. */
 export async function getSessionContext(): Promise<SessionContext | null> {
+  await connection();
   const auth = getAuth();
   const session = await auth.api.getSession({
     headers: await headers(),

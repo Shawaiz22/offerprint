@@ -1,6 +1,8 @@
 import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
+import { EmptyPrintState } from "@/components/EmptyPrintState";
+import { PageHeader } from "@/components/PageHeader";
 import { formatIstDate } from "@/lib/format";
 import { markAllNotificationsReadAction } from "@/server/actions/deletion";
 import { requireSession } from "@/server/auth/guards";
@@ -23,29 +25,33 @@ export default async function NotificationsPage() {
     <div className="min-h-screen bg-paper text-ink">
       <AppHeader session={session} />
       <main id="main-content" className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-[25px] font-semibold text-ink">Notifications</h1>
-          {items.some((i) => i.readAt === null) ? (
-            <form
-              action={async () => {
-                "use server";
-                await markAllNotificationsReadAction();
-              }}
-            >
-              <button
-                type="submit"
-                className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-4 py-1.5 text-[14px] font-medium text-ink"
+        <PageHeader
+          title="Notifications"
+          subtitle="Updates on offers, verifications, consent requests, and cases."
+          actions={
+            items.some((i) => i.readAt === null) ? (
+              <form
+                action={async () => {
+                  "use server";
+                  await markAllNotificationsReadAction();
+                }}
               >
-                Mark all read
-              </button>
-            </form>
-          ) : null}
-        </div>
+                <button
+                  type="submit"
+                  className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-4 py-1.5 text-[14px] font-medium text-ink hover:bg-paper"
+                >
+                  Mark all read
+                </button>
+              </form>
+            ) : null
+          }
+        />
 
         {items.length === 0 ? (
-          <p className="rounded-[8px] border border-rule bg-sheet p-5 text-[14px] text-muted-ink">
-            No notifications yet.
-          </p>
+          <EmptyPrintState
+            title="No notifications yet"
+            description="You will be notified here when offers are issued, checked, or requested."
+          />
         ) : (
           <ul className="space-y-2">
             {items.map((item) => (

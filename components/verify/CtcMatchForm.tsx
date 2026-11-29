@@ -38,15 +38,19 @@ export function CtcMatchForm({ verifyToken }: { verifyToken: string }) {
       ) : null}
 
       {state?.ok ? (
-        <p
+        <div
           role="status"
           aria-live="polite"
-          className={`text-[16px] font-semibold ${
-            state.data.result === "Match" ? "text-verified" : "text-rejected"
+          className={`inline-flex items-center gap-2 rounded-[4px] border px-3 py-1.5 text-[16px] font-semibold ${
+            state.data.result === "Match"
+              ? "border-verified text-verified"
+              : "border-rejected text-rejected"
           }`}
+          style={{ animation: "stamp-press 180ms ease-out both" }}
         >
-          {state.data.result}
-        </p>
+          <span aria-hidden="true">{state.data.result === "Match" ? "●" : "✕"}</span>
+          <span>{state.data.result}</span>
+        </div>
       ) : null}
     </form>
   );

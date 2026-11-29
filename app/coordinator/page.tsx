@@ -1,6 +1,9 @@
 import { and, eq, inArray, isNull, like } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
+import { EmptyPrintState } from "@/components/EmptyPrintState";
+import { PageHeader } from "@/components/PageHeader";
+import { StatusMark } from "@/components/StatusMark";
 import { K_ANONYMITY_MIN } from "@/lib/constants";
 import { formatInr } from "@/lib/format";
 import { computeCompensationRange, filterKAnonymousGroups } from "@/lib/insights/k-anonymity";
@@ -74,13 +77,11 @@ export default async function CoordinatorWorkspacePage() {
     <div className="min-h-screen bg-paper text-ink">
       <AppHeader session={session} />
       <main id="main-content" className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-        <div>
-          <h1 className="text-[25px] font-semibold text-ink">Placement cell</h1>
-          <p className="mt-1 text-[14px] text-muted-ink">
-            {inst.displayName} — Student offer statuses and companies only (individual salaries are
-            never shown).
-          </p>
-        </div>
+        <PageHeader
+          title="Placement cell register"
+          subtitle={`${inst.displayName} — Student offer statuses and companies only (individual salaries are never shown).`}
+          meta={inst.primaryDomain}
+        />
 
         {withdrawnAlerts.length > 0 ? (
           <section
@@ -105,43 +106,47 @@ export default async function CoordinatorWorkspacePage() {
             Linked students ({linkedStudents.length})
           </h2>
           {linkedStudents.length === 0 ? (
-            <p className="text-[14px] text-muted-ink">
-              No students have verified an @{inst.primaryDomain} email yet.
-            </p>
+            <EmptyPrintState
+              title="No linked students yet"
+              description={`Students appear here when they verify an @${inst.primaryDomain} email on their Offerprint account.`}
+            />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-[4px] border border-rule">
               <table className="w-full border-collapse text-left text-[14px]">
                 <caption className="sr-only">Student placement statuses</caption>
-                <thead>
-                  <tr className="border-b border-rule text-muted-ink">
-                    <th className="py-2 pr-4 font-medium">Student</th>
-                    <th className="py-2 pr-4 font-medium">College email</th>
-                    <th className="py-2 pr-4 font-medium">Company</th>
-                    <th className="py-2 font-medium">Offer status</th>
+                <thead className="sticky top-0 z-10 bg-paper text-muted-ink">
+                  <tr className="border-b border-rule">
+                    <th className="px-3 py-2.5 font-medium">Student</th>
+                    <th className="px-3 py-2.5 font-medium">College email</th>
+                    <th className="px-3 py-2.5 font-medium">Company</th>
+                    <th className="px-3 py-2.5 font-medium">Offer status</th>
+                    <th className="px-3 py-2.5 font-medium">Verification</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-rule">
+                <tbody className="divide-y divide-rule bg-sheet">
                   {linkedStudents.map((s) => {
                     const offersForStudent = studentOffers.filter(
                       (o) => o.candidateUserId === s.userId,
                     );
                     if (offersForStudent.length === 0) {
                       return (
-                        <tr key={s.userId}>
-                          <td className="py-2.5 pr-4 font-medium">{s.studentName}</td>
-                          <td className="py-2.5 pr-4">{s.collegeEmail}</td>
-                          <td className="py-2.5 pr-4 text-muted-ink">—</td>
-                          <td className="py-2.5 text-muted-ink">Not placed yet</td>
+                        <tr key={s.userId} className="transition-colors duration-150 hover:bg-paper/70">
+                          <td className="px-3 py-2.5 font-medium">{s.studentName}</td>
+                          <td className="px-3 py-2.5">{s.collegeEmail}</td>
+                          <td className="px-3 py-2.5 text-muted-ink">—</td>
+                          <td className="px-3 py-2.5 text-muted-ink">Not placed yet</td>
+                          <td className="px-3 py-2.5 text-muted-ink">—</td>
                         </tr>
                       );
                     }
                     return offersForStudent.map((o) => (
-                      <tr key={o.id}>
-                        <td className="py-2.5 pr-4 font-medium">{s.studentName}</td>
-                        <td className="py-2.5 pr-4">{s.collegeEmail}</td>
-                        <td className="py-2.5 pr-4">{o.issuerNameAtIssue}</td>
-                        <td className="py-2.5">
-                          {o.offerStatus} ({o.verificationStatus})
+                      <tr key={o.id} className="transition-colors duration-150 hover:bg-paper/70">
+                        <td className="px-3 py-2.5 font-medium">{s.studentName}</td>
+                        <td className="px-3 py-2.5">{s.collegeEmail}</td>
+                        <td className="px-3 py-2.5">{o.issuerNameAtIssue}</td>
+                        <td className="px-3 py-2.5">{o.offerStatus}</td>
+                        <td className="px-3 py-2.5">
+                          <StatusMark status={o.verificationStatus} />
                         </td>
                       </tr>
                     ));
