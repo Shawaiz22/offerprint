@@ -20,7 +20,28 @@
   - Deploy to Vercel and verify the live URL shows the landing shell and `GET /api/health` returns `{ "db": "ok", "ai": "ok" }`.
 
 ## Step 2: database and audit chain
+- **Status:** Committed (`ba2f7ae`)
+
+## Steps 3 & 4: auth, accounts, permissions, and organizations
 - **Status:** Complete (waiting for commit)
+- **Files changed:**
+  - `lib/domains/classify-email-domain.ts`, `lib/domains/classify-email-domain.test.ts`
+  - `lib/permissions/index.ts`, `lib/permissions/index.test.ts`
+  - `lib/crypto/phone-hash.ts`, `lib/documents/validate-file.ts`, `lib/documents/validate-file.test.ts`
+  - `lib/auth-client.ts`
+  - `server/domains/check-mx.ts`, `server/email/mailer.ts`, `server/rate-limit.ts`
+  - `server/auth/better-auth.ts`, `server/auth/guards.ts`, `server/auth/guards.test.ts`, `server/auth/pending-signup.ts`
+  - `server/documents/store.ts`, `server/actions/auth.ts`, `server/actions/org.ts`
+  - `app/api/auth/[...all]/route.ts`, `app/api/documents/[id]/route.ts`, `app/api/org/auth-letter-template/route.ts`
+  - `components/AppHeader.tsx`, `components/auth/*`, `components/settings/*`, `components/org/*`, `components/admin/*`
+  - `app/login/page.tsx`, `app/signup/page.tsx`, `app/register-company/page.tsx`, `app/reset-password/page.tsx`, `app/settings/page.tsx`, `app/dashboard/page.tsx`, `app/staff/status/page.tsx`, `app/org/claim/[id]/page.tsx`, `app/org/team/page.tsx`, `app/org/settings/page.tsx`, `app/admin/page.tsx`, plus workspace shells (`/candidate`, `/hr`, `/coordinator`, `/insights`, `/notifications`)
+  - `scripts/seed-admin.ts`, `package.json` (`db:seed` `--conditions=react-server`)
+- **Decisions added:**
+  - Pre-account OTP signups store hashed OTP + pending fields in `verification` until OTP succeeds; Better Auth handles login, sessions, and password-reset OTP.
+  - `tsx --conditions=react-server` used for CLI scripts importing `server-only` modules.
+- **Manual checks for Shawaiz:**
+  - Run `npx tsx --conditions=react-server --env-file=.env.local scripts/seed-admin.ts` once `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD` are set in `.env.local`.
+  - On the live URL with a real inbox: test candidate & staff signup OTP, verify Gmail rejection for staff, test company registration -> admin approval -> staff join approval.
 - **Files changed:**
   - `drizzle.config.ts`, `drizzle/0000_nebulous_terrax.sql`, `drizzle/meta/*` (26 Postgres tables, enums, indexes, and checks)
   - `server/db/schema.ts`, `server/db/index.ts` (Neon serverless `Pool` + Drizzle ORM with Better Auth + Offerprint tables)

@@ -30,3 +30,5 @@ detail.
 - Step 1: Added `vitest.config.mts` aliasing `server-only` to `server-only/empty.js` so unit tests can import `lib/env.ts` and server modules without Next.js RSC runtime.
 - Step 1: `/api/health` caches a passing Gemini ping in module memory for 10 minutes (`ok` only; errors are not cached so transient failures recover immediately).
 - Step 2: `appendAuditEntry` computes `nextSeq = (lastEntry?.seq ?? 0) + 1` inside `pg_advisory_xact_lock` so `seq` stays contiguous even if an earlier transaction rolled back.
+- Step 3: Pre-account OTP signups (Form A & Form B) store hashed OTP + pending fields in `verification` until OTP succeeds so no `user` row is created before verification; Better Auth handles login, sessions, and password-reset OTP.
+- Step 3: `scripts/` CLI scripts using `server-only` modules run with `tsx --conditions=react-server`.

@@ -1,0 +1,216 @@
+import "server-only";
+import { and, eq, or } from "drizzle-orm";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  can,
+  type MembershipForAuth,
+  type MembershipRole,
+  type MembershipStatus,
+  type OrgStatus,
+  type OrgType,
+  type Permission,
+  type SanctionForAuth,
+  type SanctionLevel,
+} from "@/lib/permissions";
+import { getAuth } from "@/server/auth/better-auth";
+import { getDb } from "@/server/db";
+import { membership, organization, sanction, user } from "@/server/db/schema";
+
+export type ActionResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: { code: string; message: string; field?: string } };
+
+export interface SessionContext {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    kind: "candidate" | "staff" | "platform_admin";
+    phone: string;
+    phoneHash: string;
+    designation: string | null;
+    isDemo: boolean;
+    deletionScheduledAt: Date | null;
+  };
+  membership: (MembershipForAuth & { id: string; orgId: string }) | null;
+  organization: {
+    id: string;
+    type: OrgType;
+    displayName: string;
+    primaryDomain: string;
+    status: OrgStatus;
+    undoWindowMinutes: number;
+    isDemo: boolean;
+  } | null;
+  sanctions: SanctionForAuth[];
+}
+
+/** Loads the current authenticated user, active membership, org, and applicable sanctions. */
+export async function getSessionContext(): Promise<SessionContext | null> {
+  const auth = getAuth();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user?.id) {
+    return null;
+  }
+
+  const db = getDb();
+  const [dbUser] = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      kind: user.kind,
+      phone: user.phone,
+      phoneHash: user.phoneHash,
+      designation: user.designation,
+      isDemo: user.isDemo,
+      deletionScheduledAt: user.deletionScheduledAt,
+      deletedAt: user.deletedAt,
+    })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+    .limit(1);
+
+  if (!dbUser || dbUser.deletedAt !== null) {
+    return null;
+  }
+
+  const [activeMembership] = await db
+    .select({
+      id: membership.id,
+      orgId: membership.orgId,
+      role: membership.role,
+      status: membership.status,
+      permissions: membership.permissions,
+      orgType: organization.type,
+      orgStatus: organization.status,
+      orgDisplayName: organization.displayName,
+      orgPrimaryDomain: organization.primaryDomain,
+      orgUndoWindowMinutes: organization.undoWindowMinutes,
+      orgIsDemo: organization.isDemo,
+    })
+    .from(membership)
+    .innerJoin(organization, eq(membership.orgId, organization.id))
+    .where(and(eq(membership.userId, dbUser.id), eq(membership.status, "active")))
+    .limit(1);
+
+  const sanctionConditions = [eq(sanction.userId, dbUser.id)];
+  if (dbUser.phoneHash) {
+    sanctionConditions.push(eq(sanction.phoneHash, dbUser.phoneHash));
+  }
+  if (activeMembership?.orgId) {
+    sanctionConditions.push(eq(sanction.orgId, activeMembership.orgId));
+  }
+
+  const sanctionRows = await db
+    .select({
+      level: sanction.level,
+      startsAt: sanction.startsAt,
+      endsAt: sanction.endsAt,
+      liftedAt: sanction.liftedAt,
+    })
+    .from(sanction)
+    .where(or(...sanctionConditions));
+
+  const sanctions: SanctionForAuth[] = sanctionRows.map((row) => ({
+    level: row.level as SanctionLevel,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    liftedAt: row.liftedAt,
+  }));
+
+  return {
+    user: {
+      id: dbUser.id,
+      name: dbUser.name,
+      email: dbUser.email,
+      kind: dbUser.kind,
+      phone: dbUser.phone,
+      phoneHash: dbUser.phoneHash,
+      designation: dbUser.designation,
+      isDemo: dbUser.isDemo,
+      deletionScheduledAt: dbUser.deletionScheduledAt,
+    },
+    membership: activeMembership
+      ? {
+          id: activeMembership.id,
+          orgId: activeMembership.orgId,
+          role: activeMembership.role as MembershipRole,
+          status: activeMembership.status as MembershipStatus,
+          permissions: activeMembership.permissions,
+          orgType: activeMembership.orgType as OrgType,
+          orgStatus: activeMembership.orgStatus as OrgStatus,
+        }
+      : null,
+    organization: activeMembership
+      ? {
+          id: activeMembership.orgId,
+          type: activeMembership.orgType as OrgType,
+          displayName: activeMembership.orgDisplayName,
+          primaryDomain: activeMembership.orgPrimaryDomain,
+          status: activeMembership.orgStatus as OrgStatus,
+          undoWindowMinutes: activeMembership.orgUndoWindowMinutes,
+          isDemo: activeMembership.orgIsDemo,
+        }
+      : null,
+    sanctions,
+  };
+}
+
+/** Requires an authenticated session for Server Components, redirecting to /login if missing. */
+export async function requireSession(): Promise<SessionContext> {
+  const ctx = await getSessionContext();
+  if (!ctx) {
+    redirect("/login");
+  }
+  return ctx;
+}
+
+/** Checks a permission in Server Actions, returning a typed error result if denied. */
+export async function requirePermission(
+  permission: Permission,
+  orgId?: string,
+): Promise<ActionResult<SessionContext>> {
+  const ctx = await getSessionContext();
+  if (!ctx) {
+    return {
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: "Log in to continue." },
+    };
+  }
+  if (orgId && ctx.organization?.id !== orgId) {
+    return {
+      ok: false,
+      error: { code: "FORBIDDEN", message: "You do not have access to this organization." },
+    };
+  }
+  if (!can(ctx.membership, permission, ctx.sanctions)) {
+    return {
+      ok: false,
+      error: { code: "FORBIDDEN", message: "You do not have permission for this action." },
+    };
+  }
+  return { ok: true, data: ctx };
+}
+
+/** Requires a platform_admin session for Server Actions or pages. */
+export async function requirePlatformAdmin(): Promise<ActionResult<SessionContext>> {
+  const ctx = await getSessionContext();
+  if (!ctx) {
+    return {
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: "Log in to continue." },
+    };
+  }
+  if (ctx.user.kind !== "platform_admin") {
+    return {
+      ok: false,
+      error: { code: "FORBIDDEN", message: "Platform admin access is required." },
+    };
+  }
+  return { ok: true, data: ctx };
+}
