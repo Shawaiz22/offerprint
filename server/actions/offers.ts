@@ -55,7 +55,10 @@ async function scheduleQstashBatchSend(batchId: string, delaySeconds: number): P
     return null;
   }
   try {
-    const client = new Client({ token: env.QSTASH_TOKEN });
+    const client = new Client({
+      token: env.QSTASH_TOKEN,
+      baseUrl: env.QSTASH_URL || undefined,
+    });
     const res = await client.publishJSON({
       url: `${env.APP_URL.replace(/\/$/, "")}/api/jobs/send-batch`,
       body: { batchId },
