@@ -74,7 +74,7 @@ Every offer has a print: an SVG pattern like thumbprint ridges, generated from t
 signature hash (or fingerprint hash for unsigned submissions). Same offer, same print, every time.
 Two offers never look the same.
 
-- Built by `src/lib/print/build-print-paths.ts` (pure, tested): 10 to 12 concentric elliptical
+- Built by `lib/print/build-print-paths.ts` (pure, tested): 10 to 12 concentric elliptical
   arcs; each arc's start angle, length and gap come from bytes of the hash.
 - States:
   - Verified: solid `ink` strokes, with a green "Verified" stamp label beside it

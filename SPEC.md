@@ -98,7 +98,7 @@ Permissions are stored on the membership:
 - Before OTP succeeds, messages are generic and say nothing about the domain or existing accounts.
 - Phone number is required for every account (stored, plus an HMAC hash for sanction matching).
   SMS verification is a next step (see section 14).
-- Email domains are classified by `src/lib/domains/classify-email-domain.ts`:
+- Email domains are classified by `lib/domains/classify-email-domain.ts`:
   `free` (free-email-domains list), `disposable` (disposable list), `typo` (common misspellings like
   gmial.com), `work` (anything else that has MX records). Registrable domain via `tldts`.
 
@@ -208,7 +208,7 @@ For demo safety, the admin can approve on the documents. DNS is shown as the str
 ### 5.2 Checks before issuing
 
 Single form review screen shows name, email, role and CTC together.
-CSV preview flags per row (from `src/lib/offers/validate-batch.ts`):
+CSV preview flags per row (from `lib/offers/validate-batch.ts`):
 - missing or invalid fields, duplicate emails in the batch
 - typo domains (gmial.com and similar)
 - CTC not equal to fixed + variable
@@ -294,7 +294,7 @@ Uploading for verification is consent to show that letter only to the org named 
 When the org confirms a pending submission, it becomes Verified and the platform signs it as an
 issued offer of that org (the org adopts it).
 
-### 6.3 Checks (all computed in `src/lib/checks/**`)
+### 6.3 Checks (all computed in `lib/checks/**`)
 
 | Code | Strength | Meaning |
 |---|---|---|
@@ -476,7 +476,7 @@ In-app for everything. Email for items marked (E). Emails never contain salary o
 - Automatic CIN check against MCA (needs an API; admin checks manually today)
 - Second factor for admins
 
-## 15. Constants (`src/lib/constants.ts`)
+## 15. Constants (`lib/constants.ts`)
 
 `K_ANONYMITY_MIN = 3`, `MAX_UPLOAD_BYTES = 2_097_152`, `UNDO_WINDOW_DEFAULT_MIN = 10`,
 `UNDO_WINDOW_MIN = 5`, `UNDO_WINDOW_MAX = 60`, `CONSENT_DEFAULT_DAYS = 7`, `CONSENT_MAX_DAYS = 30`,

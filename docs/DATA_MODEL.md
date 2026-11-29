@@ -170,7 +170,7 @@ where stated.
   entity_type, entity_id, payload)`. First entry uses 64 zeros as `prev_hash`.
 - Appends run inside a transaction that first takes `pg_advisory_xact_lock(<fixed key>)`, reads the
   last hash, then inserts. This keeps the chain linear under concurrency.
-- `verifyAuditChain(entries)` in `src/lib/crypto/audit-chain.ts` returns the first broken `seq` or
+- `verifyAuditChain(entries)` in `lib/crypto/audit-chain.ts` returns the first broken `seq` or
   ok. Admin page runs it in pages of 1000.
 
 ## Other

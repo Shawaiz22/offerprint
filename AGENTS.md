@@ -78,6 +78,10 @@ Check package.json first. For Next.js 16 or newer:
 - `params` and `searchParams` are Promises: always `await` them
 - `next lint` is gone: lint with the ESLint CLI (`npm run lint` runs `eslint .`)
 - Turbopack is the default bundler
+- Use the structure create-next-app produced. No src/ folder. app/, components/, lib/, server/,
+  scripts/ and tests/ sit at the project root. Do not move existing folders or change the @/*
+  alias. Keep the existing ESLint, Tailwind and TypeScript setup and extend it instead of replacing
+  it.
 Never use the pages router.
 
 ## 7. Rendering and state
@@ -99,7 +103,7 @@ Never use the pages router.
 - The model comes from env: `GEMINI_MODEL` (primary) and `GEMINI_FALLBACK_MODEL`.
 - Do not research, change, compare or second-guess models. Shawaiz verified the model with
   `scripts/check-gemini.ts` before the build.
-- All calls go through `src/lib/ai/client.ts` (timeout, one retry on the fallback model, schema
+- All calls go through `lib/ai/client.ts` (timeout, one retry on the fallback model, schema
   validation, cache). Never call Gemini from client code. Never put the key in client bundles.
 
 ## 9. Security rules
@@ -147,12 +151,12 @@ Never use the pages router.
 ## 12. Code quality rules
 
 - TypeScript strict. No `any`. No `as` casts to silence errors. No non-null `!` unless proven.
-- Pure logic lives in `src/lib/**` with no DB, network or framework imports, and has tests.
-  DB access lives in `src/server/**`. Pages and components stay thin.
+- Pure logic lives in `lib/**` with no DB, network or framework imports, and has tests.
+  DB access lives in `server/**`. Pages and components stay thin.
 - One job per module. Names say what things do (`computeVerificationStatus`, not `handleData`).
 - Exported functions get a one-line JSDoc that says why or what for, not a restatement of the code.
 - Server Actions return `{ ok: true, data } | { ok: false, error: { code, message, field? } }`.
-- All tunable numbers live in `src/lib/constants.ts` (see SPEC.md section 15).
+- All tunable numbers live in `lib/constants.ts` (see SPEC.md section 15).
 - No TODO, console.log, commented-out code, unused files or exports, placeholder text.
 - Money is stored as integer rupees (annual). Dates stored in UTC, shown in IST (`Asia/Kolkata`).
   Format money with `Intl.NumberFormat("en-IN")` and show LPA where useful.
@@ -169,7 +173,7 @@ Never use the pages router.
 
 ## 14. Testing rules
 
-- Every module in `src/lib/**` has a `*.test.ts` next to it, including edge cases.
+- Every module in `lib/**` has a `*.test.ts` next to it, including edge cases.
 - Server Actions with permission rules get tests for allowed and denied paths (mock the session and
   DB layer at the boundary).
 - Injection fixtures, duplicate fixtures, CSV fixtures with typos and shifted rows.
@@ -203,3 +207,15 @@ No "Oops", no apologies, no buzzwords.
 Antigravity builds the full app. At the end, if you think a focused review would raise the score,
 say so in your final message and list what to review. Shawaiz may then run Claude Code with
 docs/PROMPTS.md. If you think it is not needed, say that instead.
+
+## Next.js notes from create-next-app
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

@@ -21,10 +21,10 @@ Build the UI of each feature inside its own step, following DESIGN.md. Step 13 i
 
 Read: AGENTS.md sections 5, 6, 9, 17.
 - Install the stack packages from AGENTS.md section 5.
-- Folder layout: `src/app`, `src/components`, `src/lib`, `src/server`, `src/server/db`,
-  `src/server/actions`, `src/server/queries`, `scripts`, `tests/e2e`.
-- `src/lib/env.ts`: zod-validated env, fails fast in production, server only.
-- `src/lib/constants.ts` with SPEC.md section 15.
+- Folder layout: `app`, `components`, `lib`, `server`, `server/db`,
+  `server/actions`, `server/queries`, `scripts`, `tests/e2e`.
+- `lib/env.ts`: zod-validated env, fails fast in production, server only.
+- `lib/constants.ts` with SPEC.md section 15.
 - Security headers in `next.config`. Root layout with Plex fonts, tokens from DESIGN.md, skip link.
 - `/api/health`: DB `select 1` and a Gemini ping (cached 10 minutes). Returns `{ db, ai }`.
 - package.json scripts: `typecheck`, `lint` (eslint), `test` (vitest run), `test:e2e`, `db:generate`,
@@ -39,9 +39,9 @@ Done when:
 
 Read: docs/DATA_MODEL.md.
 - Drizzle schema for every table in DATA_MODEL.md with indexes and checks. Migrations.
-- `src/lib/crypto/audit-chain.ts` (hash, canonical JSON, `verifyAuditChain`) with tests.
-- `src/server/audit/append-audit-entry.ts` using the advisory lock transaction.
-- `src/lib/crypto/document-encryption.ts` (AES-256-GCM) with tests.
+- `lib/crypto/audit-chain.ts` (hash, canonical JSON, `verifyAuditChain`) with tests.
+- `server/audit/append-audit-entry.ts` using the advisory lock transaction.
+- `lib/crypto/document-encryption.ts` (AES-256-GCM) with tests.
 
 Done when:
 - [ ] Migrations run on Neon. Tests prove a changed entry breaks the chain at the right `seq`.
@@ -51,11 +51,11 @@ Done when:
 
 Read: SPEC.md sections 3, 4.1, 4.2. AGENTS.md section 9.
 - Better Auth: email + password, email OTP for verification and reset, Drizzle adapter, extra user
-  fields. Nodemailer mailer in `src/server/email/`.
-- `src/lib/domains/classify-email-domain.ts` (free, disposable, typo, work) with tests.
-  `src/server/domains/check-mx.ts`.
-- `src/lib/permissions/` (permission list, role defaults, `can(membership, permission, sanctions)`)
-  with full tests. `requireSession()`, `requirePermission()` in `src/server/auth/`.
+  fields. Nodemailer mailer in `server/email/`.
+- `lib/domains/classify-email-domain.ts` (free, disposable, typo, work) with tests.
+  `server/domains/check-mx.ts`.
+- `lib/permissions/` (permission list, role defaults, `can(membership, permission, sanctions)`)
+  with full tests. `requireSession()`, `requirePermission()` in `server/auth/`.
 - Form A (candidate or staff) with the domain-state results and messages from SPEC 4.2.
 - Login, logout, OTP screens, password reset. Rate limits on all of them.
 - `scripts/seed-admin.ts` creates the platform admin from env.
@@ -85,8 +85,8 @@ Done when:
 ## Step 5: signing, print and public verify page
 
 Read: SPEC.md 5.5 and 8. DESIGN.md section 4.
-- `src/lib/crypto/offer-signature.ts` (canonical payload, sign, verify) with tests.
-- `src/lib/print/build-print-paths.ts` and the `<OfferPrint>` component with all states.
+- `lib/crypto/offer-signature.ts` (canonical payload, sign, verify) with tests.
+- `lib/print/build-print-paths.ts` and the `<OfferPrint>` component with all states.
 - `/verify/[token]`, landing "Check an offer letter" (code + email), CTC Match or No match with tight
   rate limit, `/.well-known/offerprint-public-key`.
 
@@ -116,7 +116,7 @@ Done when:
 Read: SPEC.md 6. docs/AI.md 2.1, 2.2, 3.
 - Upload with magic bytes check and encryption. Same-file shortcut.
 - Gemini extraction with cache. unpdf text scan. Confirm-fields screen.
-- `src/lib/checks/**`: every check in SPEC 6.3, `computeVerificationStatus`, field results,
+- `lib/checks/**`: every check in SPEC 6.3, `computeVerificationStatus`, field results,
   fingerprint. All pure and tested, including injection and duplicate fixtures.
 - Issuer linking by domain, verification requests, org queue (confirm or reject with reason, org
   adopts and signs on confirm), HR email invite, count nudge for unaffiliated staff.
@@ -164,7 +164,7 @@ Done when:
 ## Step 11: transparency dashboards
 
 Read: SPEC.md 10.
-- `src/lib/insights/k-anonymity.ts` with tests. SQL aggregates.
+- `lib/insights/k-anonymity.ts` with tests. SQL aggregates.
 - Candidate insights and compare page. Coordinator dashboard. Org admin stats. Platform admin
   dashboard with charts (recharts, dynamic import) and the audit chain check page.
 

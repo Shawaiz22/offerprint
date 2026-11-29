@@ -2,7 +2,7 @@
 
 Rule: Gemini reads and explains. Code decides. Code verifies anything Gemini cites.
 
-## 1. Client (`src/lib/ai/client.ts`, server only)
+## 1. Client (`lib/ai/client.ts`, server only)
 
 - `@google/genai`, key `GEMINI_API_KEY`, model `GEMINI_MODEL`, fallback `GEMINI_FALLBACK_MODEL`.
 - Do not research or change the model. It was verified with `scripts/check-gemini.ts`.
@@ -136,7 +136,7 @@ from model text.
 2. Fixed system instructions. Untrusted text only in data parts, marked as data.
 3. Strict schemas, enums, length limits, zod parse, unknown keys rejected.
 4. Code cross-checks extracted values against issuer records.
-5. Injection scan (`src/lib/ai/detect-ai-instructions.ts`, pure, tested) over the PDF text layer
+5. Injection scan (`lib/ai/detect-ai-instructions.ts`, pure, tested) over the PDF text layer
    from `unpdf`, `documentText`, every extracted string, and report or appeal text before it goes
    to the case assistant. Patterns (case-insensitive, whitespace-tolerant), for example:
    - ignore (all |the )?(previous|prior|above) (instructions|rules)

@@ -31,9 +31,9 @@ features.
 
 ## Claude Code: final review (optional, only if the coder recommends it)
 
-Read AGENTS.md, SPEC.md and README.md. Review src/lib, src/server and src/app/api for code
+Read AGENTS.md, SPEC.md and README.md. Review lib, server and app/api for code
 quality, efficiency and security problems that an automated code assessment would penalize. Fix
-only clear problems, each with a test where possible. Then fill test gaps in src/lib. Then check the
+only clear problems, each with a test where possible. Then fill test gaps in lib. Then check the
 README requirement map against real file paths and fix it. Do not add features. Do not change the
 Gemini model. Summarize what you changed.
 
