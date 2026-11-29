@@ -26,7 +26,15 @@
 - **Status:** Committed (`6b7199c`)
 
 ## Steps 5–8: signing/verify, issuing offers, AI extraction/checks, consent & sharing
-- **Status:** Complete (waiting for commit)
+- **Status:** Committed (`e4d177f`)
+
+## Steps 10–15: fraud/sanctions, insights/audit, cron/deletion, demo seed & E2E
+- **Status:** Complete (ready for final commit & push)
+- **Files changed:**
+  - Step 10: `lib/fraud/evidence-rule.ts`, `lib/ai/case-fact-check.ts`, `lib/fraud/evidence-rule.test.ts`, `server/ai/case-assistant.ts`, `server/actions/fraud.ts`, `components/fraud/ReportFraudForm.tsx`, `components/admin/AdminCaseDecisionForm.tsx`, `app/report/page.tsx`, `app/cases/[id]/page.tsx`, `app/admin/cases/[id]/page.tsx`
+  - Step 11: `lib/insights/k-anonymity.ts` (+ `.test.ts`), `server/queries/insights.ts`, `components/admin/AdminTrendsChart.tsx`, `app/admin/audit/page.tsx`, `app/admin/page.tsx`, `app/insights/page.tsx`, `app/coordinator/page.tsx`
+  - Step 12: `server/deletion/execute-deletion.ts` (+ `.test.ts`), `server/actions/deletion.ts`, `server/cron/daily.ts`, `app/api/cron/daily/route.ts`, `app/notifications/page.tsx`, `app/settings/page.tsx`
+  - Steps 14–15: `scripts/seed-demo.ts`, `public/demo-letters/*.pdf`, `tests/e2e/main-flow.spec.ts`, `app/login/page.tsx`, `app/page.tsx`, `components/AppHeader.tsx`, `README.md`, `docs/PROGRESS.md`
 - **Files changed:**
   - Step 5: `lib/crypto/offer-signature.ts` (+ `.test.ts`), `lib/print/build-print-paths.ts` (+ `.test.ts`), `components/OfferPrint.tsx`, `app/.well-known/offerprint-public-key/route.ts`, `server/actions/verify.ts`, `components/verify/CtcMatchForm.tsx`, `app/verify/page.tsx`, `app/verify/[token]/page.tsx`
   - Step 6: `lib/offers/name-matches-email.ts` (+ `.test.ts`), `lib/offers/validate-batch.ts` (+ `.test.ts`), `lib/offers/status-rules.ts` (+ `.test.ts`), `lib/format.ts`, `server/offers/generate-letter-pdf.ts`, `server/offers/create-issued-offer.ts`, `server/offers/process-batches.ts`, `app/api/jobs/send-batch/route.ts`, `app/api/offers/sample-csv/route.ts`, `server/actions/offers.ts`, `components/hr/IssueOfferForms.tsx`, `components/hr/BatchCountdown.tsx`, `app/hr/page.tsx`, `app/hr/issue/page.tsx`, `app/hr/batches/[id]/page.tsx`, `app/offers/[id]/page.tsx`

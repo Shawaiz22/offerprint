@@ -3,7 +3,7 @@
 Your offer's fingerprint. An offer is verified only when the company that issued it confirms it.
 The candidate decides who sees it.
 
-Live: {live link}
+Live: https://offerprint.vercel.app/
 
 Demo video: {video link}
 
@@ -31,40 +31,40 @@ The agent fills the file column with real paths as each feature lands.
 
 | Statement requirement | Where in the code |
 |---|---|
-| Candidate: registration and profile | |
-| Candidate: upload offer letters | |
-| Candidate: view verified offers (company, role, CTC, fixed, variable, status) | |
-| Candidate: track status (Offered, Accepted, Declined, Withdrawn, Joined) | |
-| Candidate: control what HR can see | |
-| Candidate: notifications on verification or updates | |
-| HR and Company: organization verification | |
-| HR and Company: issue official offer letters | |
-| HR and Company: verify candidate-submitted letters | |
-| HR and Company: check if a candidate holds another offer | |
-| HR and Company: view authorized compensation details | |
-| HR and Company: track and update offer status | |
-| Verification: document authenticity and HR/company identity | |
-| Verification: unique offer ID | |
-| Verification: duplicate offer detection | |
-| Verification: statuses (Verified, Pending Verification, Rejected, Expired) | |
-| Verification: digital audit trail | |
-| Transparency: verified offers by company and role | |
-| Transparency: compensation comparison for candidates | |
-| Transparency: dashboard for placement coordinators and admins | |
-| Transparency: no public exposure of confidential data | |
-| Fraud: report fake or misleading offers | |
-| Fraud: investigation and review before blacklisting | |
-| Fraud: appeals and explanations | |
-| Fraud: records of decisions and reasons | |
-| Secure authentication and role-based access | |
-| Candidate, HR, company and administrator dashboards | |
-| Secure storage of sensitive documents | |
-| Innovation: AI-based offer-letter fraud detection | |
-| Innovation: OCR extraction of salary and company details | |
-| Innovation: digital signatures and document verification | |
-| Innovation: immutable verification records (hash-chained audit log) | |
-| Innovation: automated duplicate offer detection | |
-| Innovation: recruitment trends and compensation analytics | |
+| Candidate: registration and profile | `app/signup/page.tsx`, `app/settings/page.tsx`, `server/auth/pending-signup.ts` |
+| Candidate: upload offer letters | `app/candidate/upload/page.tsx`, `components/candidate/UploadLetterFlow.tsx`, `server/actions/submissions.ts` |
+| Candidate: view verified offers (company, role, CTC, fixed, variable, status) | `app/candidate/page.tsx`, `app/offers/[id]/page.tsx`, `app/submissions/[id]/page.tsx` |
+| Candidate: track status (Offered, Accepted, Declined, Withdrawn, Joined) | `lib/offers/status-rules.ts`, `server/actions/offers.ts`, `app/offers/[id]/page.tsx` |
+| Candidate: control what HR can see | `app/candidate/page.tsx`, `lib/consent/fields.ts`, `server/actions/consent.ts`, `app/share/[token]/page.tsx` |
+| Candidate: notifications on verification or updates | `app/notifications/page.tsx`, `server/actions/deletion.ts` |
+| HR and Company: organization verification | `app/register-company/page.tsx`, `app/org/claim/[id]/page.tsx`, `server/domains/check-mx.ts`, `app/admin/page.tsx` |
+| HR and Company: issue official offer letters | `app/hr/issue/page.tsx`, `lib/offers/validate-batch.ts`, `server/offers/create-issued-offer.ts`, `server/offers/generate-letter-pdf.ts` |
+| HR and Company: verify candidate-submitted letters | `app/hr/queue/page.tsx`, `server/actions/submissions.ts` |
+| HR and Company: check if a candidate holds another offer | `app/hr/checks/page.tsx`, `components/hr/RequestConsentForm.tsx`, `server/actions/consent.ts` |
+| HR and Company: view authorized compensation details | `app/hr/checks/page.tsx`, `app/share/[token]/page.tsx`, `lib/consent/fields.ts` |
+| HR and Company: track and update offer status | `app/hr/page.tsx`, `app/offers/[id]/page.tsx`, `server/actions/offers.ts` |
+| Verification: document authenticity and HR/company identity | `app/verify/[token]/page.tsx`, `app/verify/page.tsx`, `lib/checks/run-checks.ts` |
+| Verification: unique offer ID | `server/offers/create-issued-offer.ts`, `server/db/schema.ts` |
+| Verification: duplicate offer detection | `lib/checks/run-checks.ts`, `lib/crypto/offer-signature.ts` |
+| Verification: statuses (Verified, Pending Verification, Rejected, Expired) | `lib/checks/run-checks.ts`, `components/OfferPrint.tsx`, `server/cron/daily.ts` |
+| Verification: digital audit trail | `lib/crypto/audit-chain.ts`, `server/audit/append-audit-entry.ts`, `app/admin/audit/page.tsx` |
+| Transparency: verified offers by company and role | `app/insights/page.tsx`, `server/queries/insights.ts`, `lib/insights/k-anonymity.ts` |
+| Transparency: compensation comparison for candidates | `app/insights/page.tsx`, `lib/insights/k-anonymity.ts` |
+| Transparency: dashboard for placement coordinators and admins | `app/coordinator/page.tsx`, `app/admin/page.tsx`, `components/admin/AdminTrendsChart.tsx` |
+| Transparency: no public exposure of confidential data | `app/verify/[token]/page.tsx`, `server/actions/verify.ts`, `lib/insights/k-anonymity.ts` |
+| Fraud: report fake or misleading offers | `app/report/page.tsx`, `components/fraud/ReportFraudForm.tsx`, `server/actions/fraud.ts` |
+| Fraud: investigation and review before blacklisting | `app/admin/cases/[id]/page.tsx`, `app/cases/[id]/page.tsx`, `lib/fraud/evidence-rule.ts` |
+| Fraud: appeals and explanations | `app/cases/[id]/page.tsx`, `app/admin/cases/[id]/page.tsx`, `server/actions/fraud.ts` |
+| Fraud: records of decisions and reasons | `server/actions/fraud.ts`, `server/audit/append-audit-entry.ts` |
+| Secure authentication and role-based access | `server/auth/better-auth.ts`, `server/auth/guards.ts`, `lib/permissions/index.ts`, `server/rate-limit.ts` |
+| Candidate, HR, company and administrator dashboards | `app/candidate/page.tsx`, `app/hr/page.tsx`, `app/org/team/page.tsx`, `app/admin/page.tsx` |
+| Secure storage of sensitive documents | `lib/crypto/document-encryption.ts`, `lib/documents/validate-file.ts`, `server/documents/store.ts`, `app/api/documents/[id]/route.ts` |
+| Innovation: AI-based offer-letter fraud detection | `lib/ai/client.ts`, `lib/ai/detect-ai-instructions.ts`, `server/ai/case-assistant.ts` |
+| Innovation: OCR extraction of salary and company details | `lib/ai/client.ts`, `lib/ai/schemas.ts`, `server/actions/submissions.ts` |
+| Innovation: digital signatures and document verification | `lib/crypto/offer-signature.ts`, `app/.well-known/offerprint-public-key/route.ts`, `components/OfferPrint.tsx` |
+| Innovation: immutable verification records (hash-chained audit log) | `lib/crypto/audit-chain.ts`, `server/audit/append-audit-entry.ts`, `app/admin/audit/page.tsx` |
+| Innovation: automated duplicate offer detection | `lib/checks/run-checks.ts`, `lib/crypto/offer-signature.ts` |
+| Innovation: recruitment trends and compensation analytics | `app/insights/page.tsx`, `components/admin/AdminTrendsChart.tsx`, `server/queries/insights.ts` |
 
 ## Stack
 

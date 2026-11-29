@@ -99,6 +99,14 @@ export function AppHeader({ session, unreadNotifications = 0 }: AppHeaderProps) 
             >
               Notifications{unreadNotifications > 0 ? ` (${unreadNotifications})` : ""}
             </Link>
+            {user.kind !== "platform_admin" ? (
+              <Link
+                href="/report"
+                className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
+              >
+                Report fraud
+              </Link>
+            ) : null}
           </nav>
         </div>
 

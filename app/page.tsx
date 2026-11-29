@@ -100,6 +100,52 @@ export default function HomePage() {
             </div>
           </form>
         </section>
+
+        <section
+          aria-labelledby="sample-letters-heading"
+          className="mt-6 max-w-2xl rounded-[8px] border border-rule bg-sheet p-6"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="sample-letters-heading" className="text-[16px] font-semibold text-ink">
+              Try with a sample letter
+            </h2>
+            <span className="rounded-[4px] border border-rule bg-paper px-2 py-0.5 text-[12px] text-muted-ink">
+              Demo data
+            </span>
+          </div>
+          <p className="mt-1 text-[14px] text-muted-ink">
+            Download a fictional sample letter and upload it as Riya to test verification checks.
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-3 text-[14px]">
+            <li>
+              <a
+                href="/demo-letters/nimbus-ledger-riya-genuine.pdf"
+                download
+                className="text-stamp underline"
+              >
+                Genuine offer (PDF)
+              </a>
+            </li>
+            <li>
+              <a
+                href="/demo-letters/nimbus-ledger-careers-scam.pdf"
+                download
+                className="text-stamp underline"
+              >
+                Fee scam letter (PDF)
+              </a>
+            </li>
+            <li>
+              <a
+                href="/demo-letters/tamarind-hidden-instructions.pdf"
+                download
+                className="text-stamp underline"
+              >
+                Hidden AI instructions (PDF)
+              </a>
+            </li>
+          </ul>
+        </section>
       </main>
 
       <footer className="border-t border-rule bg-sheet">

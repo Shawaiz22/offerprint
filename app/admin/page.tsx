@@ -1,11 +1,14 @@
 import { desc, eq, inArray } from "drizzle-orm";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminClaimReviewCard } from "@/components/admin/AdminClaimReviewCard";
+import { AdminTrendsChart } from "@/components/admin/AdminTrendsChart";
 import { AppHeader } from "@/components/AppHeader";
 import { decideOrgChangeAction } from "@/server/actions/org";
 import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
-import { organization, orgChangeRequest, orgClaim, user } from "@/server/db/schema";
+import { fraudCase, organization, orgChangeRequest, orgClaim, user } from "@/server/db/schema";
+import { getPlatformStats } from "@/server/queries/insights";
 
 export default async function AdminPage() {
   const session = await requireSession();
@@ -37,11 +40,55 @@ export default async function AdminPage() {
     .where(inArray(orgChangeRequest.status, ["pending", "needs_info"]))
     .orderBy(desc(orgChangeRequest.createdAt));
 
+  const cases = await db
+    .select()
+    .from(fraudCase)
+    .where(inArray(fraudCase.status, ["reported", "under_review", "awaiting_response", "appealed"]))
+    .orderBy(desc(fraudCase.createdAt))
+    .limit(20);
+
+  const platformStats = await getPlatformStats();
+
   return (
     <div className="min-h-screen bg-paper text-ink">
       <AppHeader session={session} />
       <main id="main-content" className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-        <h1 className="text-[25px] font-semibold text-ink">Platform admin queues</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-[25px] font-semibold text-ink">Platform admin queues</h1>
+          <Link
+            href="/admin/audit"
+            className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-4 py-2 text-[14px] font-medium text-stamp underline"
+          >
+            Run audit chain check
+          </Link>
+        </div>
+
+        <section aria-labelledby="admin-cases-heading" className="space-y-4">
+          <h2 id="admin-cases-heading" className="text-[20px] font-semibold text-ink">
+            Fraud cases &amp; appeals ({cases.length})
+          </h2>
+          {cases.length === 0 ? (
+            <p className="rounded-[8px] border border-rule bg-sheet p-5 text-[14px] text-muted-ink">
+              No open fraud cases or appeals.
+            </p>
+          ) : (
+            <ul className="divide-y divide-rule rounded-[8px] border border-rule bg-sheet">
+              {cases.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-[14px]">
+                  <div>
+                    <p className="font-medium text-ink">
+                      {c.targetType} {c.targetDomain ? `(${c.targetDomain})` : ""} · {c.status}
+                    </p>
+                    <p className="text-muted-ink">{c.description.slice(0, 120)}</p>
+                  </div>
+                  <Link href={`/admin/cases/${c.id}`} className="text-stamp underline">
+                    Review case
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section aria-labelledby="admin-claims-heading" className="space-y-4">
           <h2 id="admin-claims-heading" className="text-[20px] font-semibold text-ink">
@@ -133,6 +180,19 @@ export default async function AdminPage() {
               ))}
             </div>
           )}
+        </section>
+
+        <section aria-labelledby="admin-trends-heading" className="rounded-[8px] border border-rule bg-sheet p-6 space-y-4">
+          <h2 id="admin-trends-heading" className="text-[20px] font-semibold text-ink">
+            Verified vs withdrawn offers by organization
+          </h2>
+          <AdminTrendsChart
+            data={platformStats.map((s) => ({
+              orgName: s.orgName,
+              verifiedCount: s.verifiedCount,
+              withdrawnCount: s.withdrawnCount,
+            }))}
+          />
         </section>
       </main>
     </div>

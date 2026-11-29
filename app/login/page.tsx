@@ -44,6 +44,44 @@ export default async function LoginPage({
         <div className="mt-6 rounded-[8px] border border-rule bg-sheet p-6">
           <LoginForm nextPath={params.next} />
         </div>
+
+        <section
+          aria-labelledby="demo-accounts-heading"
+          className="mt-6 rounded-[8px] border border-rule bg-sheet p-5 text-[13px]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="demo-accounts-heading" className="text-[16px] font-semibold text-ink">
+              Demo accounts
+            </h2>
+            <span className="rounded-[4px] border border-rule bg-paper px-2 py-0.5 text-[12px] text-muted-ink">
+              Demo data
+            </span>
+          </div>
+          <p className="mt-1 text-muted-ink">
+            Shared password:{" "}
+            <span className="font-mono text-ink">
+              {process.env.DEMO_PASSWORD || "Offerprint@Demo2026"}
+            </span>
+          </p>
+          <ul className="mt-3 space-y-1.5 text-ink">
+            <li>
+              <strong>Candidate:</strong>{" "}
+              <span className="font-mono">riya.verma@inbox.example</span>
+            </li>
+            <li>
+              <strong>HR (Nimbus):</strong>{" "}
+              <span className="font-mono">tara.joshi@nimbusledger.example</span>
+            </li>
+            <li>
+              <strong>Coordinator:</strong>{" "}
+              <span className="font-mono">meera.rao@riverbendit.example</span>
+            </li>
+            <li>
+              <strong>Platform admin:</strong>{" "}
+              <span className="font-mono">admin@offerprint.example</span>
+            </li>
+          </ul>
+        </section>
       </main>
     </div>
   );
