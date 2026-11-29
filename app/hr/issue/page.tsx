@@ -4,6 +4,8 @@ import { BulkCsvOfferForm, SingleOfferForm } from "@/components/hr/IssueOfferFor
 import { can } from "@/lib/permissions";
 import { requireSession } from "@/server/auth/guards";
 
+export const instant = false;
+
 export default async function HrIssueOfferPage() {
   const session = await requireSession();
   if (!session.organization || !can(session.membership, "issue_offers", session.sanctions)) {

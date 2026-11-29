@@ -3,7 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { ShareLinkForm } from "@/components/candidate/ShareLinkForm";
+import { EmptyPrintState } from "@/components/EmptyPrintState";
 import { OfferPrint, type OfferPrintStatus } from "@/components/OfferPrint";
+import { PageHeader } from "@/components/PageHeader";
 import { CONSENT_DEFAULT_DAYS, CONSENT_MAX_DAYS } from "@/lib/constants";
 import { CONSENT_FIELD_LABELS, type ConsentField } from "@/lib/consent/fields";
 import { formatInr, formatIstDate } from "@/lib/format";
@@ -23,6 +25,8 @@ import {
   submission,
   userEmail,
 } from "@/server/db/schema";
+
+export const instant = false;
 
 export default async function CandidateWorkspacePage({
   searchParams,
@@ -106,23 +110,28 @@ export default async function CandidateWorkspacePage({
     <div className="min-h-screen bg-paper text-ink">
       <AppHeader session={session} />
       <main id="main-content" className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-[25px] font-semibold text-ink">Your offers</h1>
-          <Link
-            href="/candidate/upload"
-            className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white"
-          >
-            Upload a letter
-          </Link>
-        </div>
+        <PageHeader
+          title="Your offers"
+          subtitle="Verified offers from issuers and letters you uploaded for checking."
+          actions={
+            <Link
+              href="/candidate/upload"
+              className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white hover:opacity-95"
+            >
+              Upload a letter
+            </Link>
+          }
+        />
 
         <nav aria-label="Candidate sections" className="flex flex-wrap gap-2 border-b border-rule pb-2">
           {(["offers", "requests", "shared", "activity"] as const).map((t) => (
             <Link
               key={t}
               href={`/candidate?tab=${t}`}
-              className={`inline-flex min-h-11 items-center rounded-[4px] px-4 text-[14px] font-medium capitalize ${
-                tab === t ? "bg-sheet border border-rule text-stamp" : "text-muted-ink hover:text-ink"
+              className={`inline-flex min-h-11 items-center rounded-[4px] px-4 text-[14px] font-medium capitalize transition-colors duration-150 ${
+                tab === t
+                  ? "border border-rule bg-sheet text-stamp"
+                  : "text-muted-ink hover:bg-sheet/60 hover:text-ink"
               }`}
             >
               {t}
@@ -132,10 +141,12 @@ export default async function CandidateWorkspacePage({
 
         {tab === "offers" ? (
           candidateOffers.length === 0 ? (
-            <div className="rounded-[8px] border border-rule bg-sheet p-6 text-[14px] text-muted-ink">
-              No offers yet. Upload a letter you received, or wait for a company to send one to{" "}
-              {session.user.email}.
-            </div>
+            <EmptyPrintState
+              title="No offers yet"
+              description={`Upload a letter you received, or wait for a company to send one to ${session.user.email}.`}
+              ctaLabel="Upload a letter"
+              ctaHref="/candidate/upload"
+            />
           ) : (
             <ul className="space-y-4">
               {candidateOffers.map((item) => {

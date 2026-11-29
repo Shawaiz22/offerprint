@@ -1,8 +1,11 @@
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { AdminCaseDecisionForm } from "@/components/admin/AdminCaseDecisionForm";
 import { AppHeader } from "@/components/AppHeader";
+import { PageHeader } from "@/components/PageHeader";
+import { PrintLoader } from "@/components/PrintLoader";
 import {
   decideAppealAction,
   freezeCaseTargetAction,
@@ -11,6 +14,43 @@ import { runCaseAssistant } from "@/server/ai/case-assistant";
 import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { caseEvidence, fraudCase } from "@/server/db/schema";
+
+export const instant = false;
+
+async function CaseAssistantSection({ caseId }: { caseId: string }) {
+  const assistant = await runCaseAssistant(caseId);
+
+  if (!assistant.ok) {
+    return <p className="text-[14px] text-muted-ink">{assistant.message}</p>;
+  }
+
+  return (
+    <div className="animate-enter space-y-3 text-[14px]">
+      <p className="text-ink">{assistant.data.summary}</p>
+      <ul className="space-y-2">
+        {assistant.data.keyFacts.map((fact, idx) => (
+          <li key={idx} className="rounded-[4px] border border-rule bg-paper p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-ink">{fact.statement}</span>
+              <span
+                className={`rounded-[4px] border px-2 py-0.5 text-[12px] font-medium ${
+                  fact.verified
+                    ? "border-verified text-verified"
+                    : "border-pending text-pending"
+                }`}
+              >
+                {fact.verified ? "Checked against records" : "Not confirmed"}
+              </span>
+            </div>
+            <p className="mt-1 font-mono text-[11px] text-muted-ink">
+              IDs: {fact.citedIds.join(", ") || "none"}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default async function AdminCaseDetailPage({
   params,
@@ -34,24 +74,20 @@ export default async function AdminCaseDetailPage({
     .from(caseEvidence)
     .where(eq(caseEvidence.caseId, fc.id));
 
-  const assistant = await runCaseAssistant(fc.id);
-
   return (
     <div className="min-h-screen bg-paper text-ink">
       <AppHeader session={session} />
       <main id="main-content" className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-[25px] font-semibold text-ink">Case review</h1>
-            <p className="text-[14px] text-muted-ink">
-              Target: <strong>{fc.targetType}</strong> {fc.targetDomain ?? ""} · Status:{" "}
-              <strong>{fc.status}</strong>
-            </p>
-          </div>
-          <Link href="/admin" className="text-[14px] text-stamp underline">
-            Back to admin queues
-          </Link>
-        </div>
+        <PageHeader
+          title="Case review"
+          subtitle={`Target: ${fc.targetType}${fc.targetDomain ? ` (${fc.targetDomain})` : ""} · Status: ${fc.status}`}
+          code={`CASE-${fc.id.slice(0, 8).toUpperCase()}`}
+          actions={
+            <Link href="/admin" className="text-[14px] font-medium text-stamp underline">
+              Back to admin queues
+            </Link>
+          }
+        />
 
         <section className="rounded-[8px] border border-rule bg-sheet p-6 space-y-3 text-[14px]">
           <h2 className="text-[20px] font-semibold text-ink">Case details</h2>
@@ -72,7 +108,7 @@ export default async function AdminCaseDetailPage({
               <input type="hidden" name="caseId" value={fc.id} />
               <button
                 type="submit"
-                className="inline-flex min-h-11 items-center rounded-[4px] border border-pending px-4 py-2 text-[14px] font-medium text-pending"
+                className="inline-flex min-h-11 items-center rounded-[4px] border border-pending px-4 py-2 text-[14px] font-medium text-pending hover:bg-paper"
               >
                 Freeze target &amp; open 7-day response window
               </button>
@@ -109,34 +145,9 @@ export default async function AdminCaseDetailPage({
 
         <section className="rounded-[8px] border border-rule bg-sheet p-6 space-y-3">
           <h2 className="text-[20px] font-semibold text-ink">Case assistant summary</h2>
-          {assistant.ok ? (
-            <div className="space-y-3 text-[14px]">
-              <p className="text-ink">{assistant.data.summary}</p>
-              <ul className="space-y-2">
-                {assistant.data.keyFacts.map((fact, idx) => (
-                  <li key={idx} className="rounded-[4px] border border-rule bg-paper p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-ink">{fact.statement}</span>
-                      <span
-                        className={`rounded-[4px] border px-2 py-0.5 text-[12px] font-medium ${
-                          fact.verified
-                            ? "border-verified text-verified"
-                            : "border-pending text-pending"
-                        }`}
-                      >
-                        {fact.verified ? "Checked against records" : "Not confirmed"}
-                      </span>
-                    </div>
-                    <p className="mt-1 font-mono text-[11px] text-muted-ink">
-                      IDs: {fact.citedIds.join(", ") || "none"}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="text-[14px] text-muted-ink">{assistant.message}</p>
-          )}
+          <Suspense fallback={<PrintLoader size="sm" step="Summarizing case evidence" />}>
+            <CaseAssistantSection caseId={fc.id} />
+          </Suspense>
         </section>
 
         {fc.status === "appealed" ? (

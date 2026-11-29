@@ -10,6 +10,8 @@ import { getDb } from "@/server/db";
 import { fraudCase, organization, orgChangeRequest, orgClaim, user } from "@/server/db/schema";
 import { getPlatformStats } from "@/server/queries/insights";
 
+export const instant = false;
+
 export default async function AdminPage() {
   const session = await requireSession();
   if (session.user.kind !== "platform_admin") {

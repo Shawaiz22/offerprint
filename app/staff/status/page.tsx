@@ -7,6 +7,8 @@ import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { membership, organization, orgClaim, verificationRequest } from "@/server/db/schema";
 
+export const instant = false;
+
 export default async function StaffStatusPage() {
   const session = await requireSession();
   const domain = extractRegistrableDomain(session.user.email) ?? "";

@@ -7,6 +7,8 @@ import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { notification } from "@/server/db/schema";
 
+export const instant = false;
+
 export default async function NotificationsPage() {
   const session = await requireSession();
   const db = getDb();

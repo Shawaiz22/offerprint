@@ -3,6 +3,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { UploadLetterFlow } from "@/components/candidate/UploadLetterFlow";
 import { requireSession } from "@/server/auth/guards";
 
+export const instant = false;
+
 export default async function CandidateUploadPage() {
   const session = await requireSession();
   if (session.user.kind !== "candidate") {

@@ -2,6 +2,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { ReportFraudForm } from "@/components/fraud/ReportFraudForm";
 import { requireSession } from "@/server/auth/guards";
 
+export const instant = false;
+
 export default async function ReportFraudPage() {
   const session = await requireSession();
   return (

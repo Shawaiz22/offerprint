@@ -20,6 +20,8 @@ import {
   offer,
 } from "@/server/db/schema";
 
+export const instant = false;
+
 export default async function HrChecksPage() {
   const session = await requireSession();
   if (!session.organization || !can(session.membership, "check_candidates", session.sanctions)) {

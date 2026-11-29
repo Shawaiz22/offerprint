@@ -12,6 +12,8 @@ import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { membership, user } from "@/server/db/schema";
 
+export const instant = false;
+
 export default async function OrgTeamPage() {
   const session = await requireSession();
   if (!session.organization || !session.membership) {

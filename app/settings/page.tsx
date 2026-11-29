@@ -11,6 +11,8 @@ import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { userEmail } from "@/server/db/schema";
 
+export const instant = false;
+
 export default async function SettingsPage() {
   const session = await requireSession();
   if (session.user.kind !== "candidate") {

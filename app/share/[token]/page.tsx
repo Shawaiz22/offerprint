@@ -14,6 +14,8 @@ import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { dataAccessLog, offer, shareLink } from "@/server/db/schema";
 
+export const instant = false;
+
 export default async function ShareLinkViewerPage({
   params,
 }: {

@@ -4,6 +4,8 @@ import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { orgClaim } from "@/server/db/schema";
 
+export const instant = false;
+
 export default async function DashboardRouterPage() {
   const session = await requireSession();
 

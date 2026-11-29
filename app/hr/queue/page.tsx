@@ -9,6 +9,8 @@ import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { offer, verificationRequest } from "@/server/db/schema";
 
+export const instant = false;
+
 export default async function HrVerificationQueuePage() {
   const session = await requireSession();
   if (!session.organization || !can(session.membership, "verify_offers", session.sanctions)) {

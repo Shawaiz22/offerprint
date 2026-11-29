@@ -8,6 +8,8 @@ import { getDb } from "@/server/db";
 import { offer, organization } from "@/server/db/schema";
 import { checkRateLimit } from "@/server/rate-limit";
 
+export const instant = false;
+
 export default async function PublicVerifyTokenPage({
   params,
 }: {

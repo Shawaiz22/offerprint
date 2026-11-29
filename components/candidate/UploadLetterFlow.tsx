@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { PrintLoader } from "@/components/PrintLoader";
 import { confirmSubmissionAction, uploadAndExtractAction } from "@/server/actions/submissions";
 
 export function UploadLetterFlow() {
   const [uploadState, uploadAction, uploadPending] = useActionState(uploadAndExtractAction, null);
   const [confirmState, confirmAction, confirmPending] = useActionState(confirmSubmissionAction, null);
 
+  if (uploadPending) {
+    return <PrintLoader size="lg" step="Reading the letter" />;
+  }
+
+  if (confirmPending) {
+    return <PrintLoader size="lg" step="Checking against the company's record" />;
+  }
+
   if (uploadState?.ok && uploadState.data.alreadyUploadedSubmissionId) {
     return (
-      <div className="rounded-[8px] border border-rule bg-sheet p-6 space-y-3">
+      <div className="animate-enter rounded-[8px] border border-rule bg-sheet p-6 space-y-3">
         <p className="text-[16px] font-semibold text-ink">Already uploaded</p>
         <p className="text-[14px] text-muted-ink">
           You already uploaded this exact file earlier.
@@ -28,21 +37,24 @@ export function UploadLetterFlow() {
   if (uploadState?.ok) {
     const ext = uploadState.data.extraction;
     return (
-      <form action={confirmAction} className="rounded-[8px] border border-rule bg-sheet p-6 space-y-4">
+      <form
+        action={confirmAction}
+        className="animate-enter rounded-[8px] border border-rule bg-sheet p-6 space-y-5"
+      >
         <input type="hidden" name="documentId" value={uploadState.data.documentId} />
         <input type="hidden" name="fileSha256" value={uploadState.data.fileSha256} />
         <input type="hidden" name="pdfTextLayer" value={uploadState.data.pdfTextLayer} />
         <input type="hidden" name="extractionJson" value={JSON.stringify(ext)} />
 
-        <div>
+        <div className="border-b border-rule pb-3">
           <h2 className="text-[20px] font-semibold text-ink">Confirm extracted details</h2>
           <p className="mt-1 text-[14px] text-muted-ink">
-            Fix any misread values before Offerprint runs verification checks.
+            Check each field against your letter and fix any misread values before checks run.
           </p>
         </div>
 
         {confirmState && !confirmState.ok ? (
-          <div role="alert" className="rounded-[4px] border border-rejected p-3 text-[14px] text-rejected">
+          <div role="alert" className="rounded-[4px] border border-rejected bg-paper p-3 text-[14px] text-rejected">
             {confirmState.error.message}
           </div>
         ) : null}
@@ -58,7 +70,7 @@ export function UploadLetterFlow() {
               type="text"
               required
               defaultValue={ext.issuerName ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px]"
             />
           </div>
           <div>
@@ -70,7 +82,7 @@ export function UploadLetterFlow() {
               name="issuerEmail"
               type="text"
               defaultValue={ext.issuerEmail ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px]"
             />
           </div>
           <div>
@@ -82,7 +94,7 @@ export function UploadLetterFlow() {
               name="issuerWebsite"
               type="text"
               defaultValue={ext.issuerWebsite ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px]"
             />
           </div>
           <div>
@@ -94,7 +106,7 @@ export function UploadLetterFlow() {
               name="offerCode"
               type="text"
               defaultValue={ext.offerCode ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 font-mono text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 font-mono text-[14px]"
             />
           </div>
           <div>
@@ -107,7 +119,7 @@ export function UploadLetterFlow() {
               type="text"
               required
               defaultValue={ext.candidateName ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px]"
             />
           </div>
           <div>
@@ -120,7 +132,7 @@ export function UploadLetterFlow() {
               type="text"
               required
               defaultValue={ext.role ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px]"
             />
           </div>
           <div>
@@ -134,7 +146,7 @@ export function UploadLetterFlow() {
               required
               min={1}
               defaultValue={ext.annualCtc ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 tabular-nums text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 tabular-nums text-[14px]"
             />
           </div>
           <div>
@@ -148,7 +160,7 @@ export function UploadLetterFlow() {
               required
               min={0}
               defaultValue={ext.annualFixed ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 tabular-nums text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 tabular-nums text-[14px]"
             />
           </div>
           <div>
@@ -161,7 +173,7 @@ export function UploadLetterFlow() {
               type="number"
               min={0}
               defaultValue={ext.annualVariable ?? 0}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 tabular-nums text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 tabular-nums text-[14px]"
             />
           </div>
           <div>
@@ -174,7 +186,7 @@ export function UploadLetterFlow() {
               type="date"
               required
               defaultValue={ext.offerDate ?? new Date().toISOString().slice(0, 10)}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 tabular-nums text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 tabular-nums text-[14px]"
             />
           </div>
           <div>
@@ -186,7 +198,7 @@ export function UploadLetterFlow() {
               name="joiningDate"
               type="date"
               defaultValue={ext.joiningDate ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 tabular-nums text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 tabular-nums text-[14px]"
             />
           </div>
           <div>
@@ -198,7 +210,7 @@ export function UploadLetterFlow() {
               name="expiryDate"
               type="date"
               defaultValue={ext.expiryDate ?? ""}
-              className="mt-1 block min-h-11 w-full rounded-[4px] border border-rule px-3 py-2 tabular-nums text-[14px]"
+              className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 tabular-nums text-[14px]"
             />
           </div>
         </div>
@@ -206,9 +218,9 @@ export function UploadLetterFlow() {
         <button
           type="submit"
           disabled={confirmPending}
-          className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white"
+          className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white hover:opacity-95"
         >
-          {confirmPending ? "Running checks..." : "Check this letter"}
+          Check this letter
         </button>
       </form>
     );
@@ -217,31 +229,34 @@ export function UploadLetterFlow() {
   return (
     <form action={uploadAction} className="rounded-[8px] border border-rule bg-sheet p-6 space-y-4">
       {uploadState && !uploadState.ok ? (
-        <div role="alert" className="rounded-[4px] border border-rejected p-3 text-[14px] text-rejected">
+        <div role="alert" className="rounded-[4px] border border-rejected bg-paper p-3 text-[14px] text-rejected">
           {uploadState.error.message}
         </div>
       ) : null}
 
       <div>
         <label htmlFor="letter-file" className="block text-[14px] font-medium text-ink">
-          Offer letter (PDF, PNG, JPEG, or WebP, max 2 MB)
+          Offer letter file
         </label>
+        <p className="mt-0.5 text-[12.8px] text-muted-ink">
+          PDF, PNG, JPEG, or WebP up to 2 MB. Encrypted at rest.
+        </p>
         <input
           id="letter-file"
           name="letterFile"
           type="file"
           required
           accept="application/pdf,image/png,image/jpeg,image/webp"
-          className="mt-2 block w-full text-[14px]"
+          className="mt-2.5 block w-full rounded-[4px] border border-dashed border-rule bg-paper p-4 text-[14px]"
         />
       </div>
 
       <button
         type="submit"
         disabled={uploadPending}
-        className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white"
+        className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white hover:opacity-95"
       >
-        {uploadPending ? "Reading letter..." : "Upload and read letter"}
+        Upload and read letter
       </button>
     </form>
   );

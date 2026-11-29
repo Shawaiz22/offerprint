@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Suspense } from "react";
+import { PrintLoader } from "@/components/PrintLoader";
 import "./globals.css";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -18,7 +19,10 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Offerprint — Your offer's fingerprint",
+  title: {
+    default: "Offerprint — Your offer's fingerprint",
+    template: "%s — Offerprint",
+  },
   description:
     "An offer is verified only when the company that issued it confirms it. The candidate decides who sees it.",
 };
@@ -33,7 +37,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <Suspense fallback={<div className="p-8 text-[14px] text-muted-ink">Loading...</div>}>
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-md px-4 py-16">
+              <PrintLoader size="sm" step="Loading Offerprint" />
+            </div>
+          }
+        >
           {children}
         </Suspense>
       </body>

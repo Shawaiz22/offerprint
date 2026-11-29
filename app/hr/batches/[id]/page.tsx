@@ -10,6 +10,8 @@ import { getDb } from "@/server/db";
 import { offer, offerBatch } from "@/server/db/schema";
 import { processDueBatches } from "@/server/offers/process-batches";
 
+export const instant = false;
+
 export default async function HrBatchDetailPage({
   params,
 }: {

@@ -4,6 +4,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { requireSession } from "@/server/auth/guards";
 import { runFullAuditChainCheck } from "@/server/queries/insights";
 
+export const instant = false;
+
 export default async function AdminAuditCheckPage() {
   const session = await requireSession();
   if (session.user.kind !== "platform_admin") {
