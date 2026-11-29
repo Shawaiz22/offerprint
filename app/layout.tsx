@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        {children}
+        <Suspense fallback={<div className="p-8 text-[14px] text-muted-ink">Loading...</div>}>
+          {children}
+        </Suspense>
       </body>
     </html>
   );

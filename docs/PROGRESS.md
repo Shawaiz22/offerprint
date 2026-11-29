@@ -23,7 +23,17 @@
 - **Status:** Committed (`ba2f7ae`)
 
 ## Steps 3 & 4: auth, accounts, permissions, and organizations
+- **Status:** Committed (`6b7199c`)
+
+## Steps 5–8: signing/verify, issuing offers, AI extraction/checks, consent & sharing
 - **Status:** Complete (waiting for commit)
+- **Files changed:**
+  - Step 5: `lib/crypto/offer-signature.ts` (+ `.test.ts`), `lib/print/build-print-paths.ts` (+ `.test.ts`), `components/OfferPrint.tsx`, `app/.well-known/offerprint-public-key/route.ts`, `server/actions/verify.ts`, `components/verify/CtcMatchForm.tsx`, `app/verify/page.tsx`, `app/verify/[token]/page.tsx`
+  - Step 6: `lib/offers/name-matches-email.ts` (+ `.test.ts`), `lib/offers/validate-batch.ts` (+ `.test.ts`), `lib/offers/status-rules.ts` (+ `.test.ts`), `lib/format.ts`, `server/offers/generate-letter-pdf.ts`, `server/offers/create-issued-offer.ts`, `server/offers/process-batches.ts`, `app/api/jobs/send-batch/route.ts`, `app/api/offers/sample-csv/route.ts`, `server/actions/offers.ts`, `components/hr/IssueOfferForms.tsx`, `components/hr/BatchCountdown.tsx`, `app/hr/page.tsx`, `app/hr/issue/page.tsx`, `app/hr/batches/[id]/page.tsx`, `app/offers/[id]/page.tsx`
+  - Step 7: `lib/ai/schemas.ts` (+ `.test.ts`), `lib/ai/detect-ai-instructions.ts` (+ `.test.ts`), `lib/ai/client.ts` (+ `.test.ts`), `lib/checks/run-checks.ts` (+ `.test.ts`), `server/actions/submissions.ts`, `components/OfferReceipt.tsx`, `components/candidate/UploadLetterFlow.tsx`, `app/candidate/upload/page.tsx`, `app/submissions/[id]/page.tsx`, `app/hr/queue/page.tsx`
+  - Step 8: `lib/consent/fields.ts` (+ `.test.ts`), `server/actions/consent.ts`, `components/hr/RequestConsentForm.tsx`, `components/candidate/ShareLinkForm.tsx`, `app/hr/checks/page.tsx`, `app/share/[token]/page.tsx`, `app/candidate/page.tsx`
+- **Manual checks for Shawaiz:**
+  - Test QStash delayed batch delivery and email arrival on the live Vercel URL.
 - **Files changed:**
   - `lib/domains/classify-email-domain.ts`, `lib/domains/classify-email-domain.test.ts`
   - `lib/permissions/index.ts`, `lib/permissions/index.test.ts`
