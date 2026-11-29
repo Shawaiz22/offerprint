@@ -1,69 +1,113 @@
-import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="min-h-screen flex flex-col bg-paper text-ink">
+      <header className="border-b border-rule bg-sheet">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <div>
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center text-[20px] font-semibold tracking-tight text-ink"
+            >
+              Offerprint
+            </Link>
+            <p className="text-[14px] text-muted-ink">Your offer&apos;s fingerprint.</p>
+          </div>
+
+          <nav aria-label="Account navigation" className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-4 py-2 text-[14px] font-medium text-ink hover:bg-paper"
+            >
+              Log in
+            </Link>
+            <Link
+              href="/signup"
+              className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-4 py-2 text-[14px] font-medium text-white hover:opacity-95"
+            >
+              Sign up
+            </Link>
+            <Link
+              href="/register-company"
+              className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-4 py-2 text-[14px] font-medium text-ink hover:bg-paper"
+            >
+              Register your company
+            </Link>
+          </nav>
+        </div>
+      </header>
+
+      <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <div className="max-w-2xl">
+          <h1 className="text-[32px] font-semibold leading-tight text-ink">
+            Check an offer letter
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-3 text-[16px] text-muted-ink">
+            An offer is verified only when the company that issued it confirms it. The candidate
+            decides who sees it.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <section
+          aria-labelledby="check-offer-heading"
+          className="mt-8 max-w-2xl rounded-[8px] border border-rule bg-sheet p-6"
+        >
+          <h2 id="check-offer-heading" className="text-[20px] font-semibold text-ink">
+            Verify by offer code or QR
+          </h2>
+          <p className="mt-2 text-[14px] text-muted-ink">
+            Scan the QR code printed on the offer letter, or enter the offer code and candidate
+            email below. Public checks never show the candidate&apos;s name or salary.
+          </p>
+
+          <form action="/verify" method="get" className="mt-6 space-y-4">
+            <div>
+              <label htmlFor="offer-code" className="block text-[14px] font-medium text-ink">
+                Offer code
+              </label>
+              <input
+                id="offer-code"
+                name="code"
+                type="text"
+                placeholder="OP-2026-000042"
+                autoComplete="off"
+                className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 font-mono text-[14px] text-ink placeholder:text-muted-ink"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="candidate-email" className="block text-[14px] font-medium text-ink">
+                Candidate email
+              </label>
+              <input
+                id="candidate-email"
+                name="email"
+                type="email"
+                placeholder="candidate@example.com"
+                autoComplete="email"
+                className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px] text-ink placeholder:text-muted-ink"
+              />
+            </div>
+
+            <div className="pt-1">
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2.5 text-[14px] font-medium text-white hover:opacity-95"
+              >
+                Check this letter
+              </button>
+            </div>
+          </form>
+        </section>
       </main>
+
+      <footer className="border-t border-rule bg-sheet">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 text-[12.8px] text-muted-ink sm:px-6">
+          <p>Offerprint — Transparent recruitment offer verification.</p>
+          <p>Code proves what doesn&apos;t match. Only a person decides what&apos;s fraud.</p>
+        </div>
+      </footer>
     </div>
   );
 }

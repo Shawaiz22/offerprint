@@ -24,3 +24,8 @@ detail.
 - Experience verification for current employers was considered and cut: not in the statement, and it
   could expose a candidate's job search to their employer.
 - Demo accounts share one password shown on the login page. Demo rows are labeled and can be reset.
+
+## Made during build
+
+- Step 1: Added `vitest.config.mts` aliasing `server-only` to `server-only/empty.js` so unit tests can import `lib/env.ts` and server modules without Next.js RSC runtime.
+- Step 1: `/api/health` caches a passing Gemini ping in module memory for 10 minutes (`ok` only; errors are not cached so transient failures recover immediately).
