@@ -1,7 +1,7 @@
 # PROGRESS.md
 
 ## Step 1: skeleton deployed
-- **Status:** Ready for manual live-deploy check (local checks passing)
+- **Status:** Committed (`9254928`)
 - **Files changed:**
   - `package.json`, `package-lock.json` (installed stack dependencies & devDependencies, added `typecheck`, `lint`, `test`, `test:e2e`, `db:generate`, `db:migrate`, `db:seed` scripts)
   - `next.config.ts` (added security headers: CSP, HSTS, X-Content-Type-Options, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy)
@@ -18,3 +18,17 @@
   - `/api/health` caches passing Gemini pings for 10 minutes; errors are not cached.
 - **Manual checks for Shawaiz:**
   - Deploy to Vercel and verify the live URL shows the landing shell and `GET /api/health` returns `{ "db": "ok", "ai": "ok" }`.
+
+## Step 2: database and audit chain
+- **Status:** Complete (waiting for commit)
+- **Files changed:**
+  - `drizzle.config.ts`, `drizzle/0000_nebulous_terrax.sql`, `drizzle/meta/*` (26 Postgres tables, enums, indexes, and checks)
+  - `server/db/schema.ts`, `server/db/index.ts` (Neon serverless `Pool` + Drizzle ORM with Better Auth + Offerprint tables)
+  - `lib/crypto/audit-chain.ts`, `lib/crypto/audit-chain.test.ts` (canonical JSON, SHA-256 chain hashing, `verifyAuditChain`)
+  - `lib/crypto/document-encryption.ts`, `lib/crypto/document-encryption.test.ts` (AES-256-GCM encryption/decryption)
+  - `server/audit/append-audit-entry.ts`, `server/audit/append-audit-entry.test.ts` (`pg_advisory_xact_lock` serialized append + Neon concurrency test)
+  - `docs/PROGRESS.md`
+- **Decisions added:**
+  - `appendAuditEntry` computes `nextSeq = (lastEntry?.seq ?? 0) + 1` inside `pg_advisory_xact_lock` so `seq` stays contiguous even if an earlier transaction rolled back.
+- **Manual checks for Shawaiz:**
+  - None (migrations ran on Neon and concurrent-append test passed against Neon).

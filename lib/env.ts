@@ -5,6 +5,12 @@ const nonEmpty = z.string().min(1);
 const urlString = z.string().url();
 const portNumber = z.coerce.number().int().min(1).max(65535);
 
+const emptyToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+const optionalEmail = z.preprocess(emptyToUndefined, z.string().email().optional());
+const optionalPassword = z.preprocess(emptyToUndefined, z.string().min(8).optional());
+
 const productionEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: urlString,
@@ -29,9 +35,9 @@ const productionEnvSchema = z.object({
   DOCUMENT_ENCRYPTION_KEY: nonEmpty,
   PHONE_HASH_PEPPER: nonEmpty,
   CRON_SECRET: z.string().min(12),
-  PLATFORM_ADMIN_EMAIL: z.string().email().optional(),
-  PLATFORM_ADMIN_PASSWORD: z.string().min(8).optional(),
-  DEMO_PASSWORD: z.string().min(8).optional(),
+  PLATFORM_ADMIN_EMAIL: optionalEmail,
+  PLATFORM_ADMIN_PASSWORD: optionalPassword,
+  DEMO_PASSWORD: optionalPassword,
 });
 
 const nonProductionEnvSchema = z.object({
@@ -58,9 +64,9 @@ const nonProductionEnvSchema = z.object({
   DOCUMENT_ENCRYPTION_KEY: z.string().default(""),
   PHONE_HASH_PEPPER: z.string().default(""),
   CRON_SECRET: z.string().default(""),
-  PLATFORM_ADMIN_EMAIL: z.string().email().optional(),
-  PLATFORM_ADMIN_PASSWORD: z.string().min(8).optional(),
-  DEMO_PASSWORD: z.string().min(8).optional(),
+  PLATFORM_ADMIN_EMAIL: z.string().optional(),
+  PLATFORM_ADMIN_PASSWORD: z.string().optional(),
+  DEMO_PASSWORD: z.string().optional(),
 });
 
 export type AppEnv = z.infer<typeof productionEnvSchema>;
