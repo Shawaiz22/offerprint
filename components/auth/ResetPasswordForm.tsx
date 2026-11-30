@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { requestPasswordResetAction, resetPasswordAction } from "@/server/actions/auth";
 
 export function ResetPasswordForm() {
   const [reqState, reqAction, reqPending] = useActionState(requestPasswordResetAction, null);
   const [resetState, resetAction, resetPending] = useActionState(resetPasswordAction, null);
+
+  useActionToast(reqState);
+  useActionToast(resetState, "Password updated");
 
   if (resetState?.ok) {
     return (

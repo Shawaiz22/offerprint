@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { startSignupAction, verifySignupOtpAction } from "@/server/actions/auth";
 
 export function RegisterCompanyForm() {
   const [startState, startAction, startPending] = useActionState(startSignupAction, null);
   const [verifyState, verifyAction, verifyPending] = useActionState(verifySignupOtpAction, null);
+
+  useActionToast(startState);
+  useActionToast(verifyState, "Account verified");
 
   if (verifyState?.ok) {
     return (

@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { checkCtcMatchAction } from "@/server/actions/verify";
 
 export function CtcMatchForm({ verifyToken }: { verifyToken: string }) {
   const [state, action, pending] = useActionState(checkCtcMatchAction, null);
+  useActionToast(state);
 
   return (
     <form action={action} className="space-y-3">

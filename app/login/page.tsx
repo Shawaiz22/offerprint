@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CopyButton } from "@/components/CopyButton";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 export const instant = false;
@@ -59,29 +60,33 @@ export default async function LoginPage({
               Demo data
             </span>
           </div>
-          <p className="mt-1 text-muted-ink">
-            Shared password:{" "}
-            <span className="font-mono text-ink">
-              {process.env.DEMO_PASSWORD || "Offerprint@Demo2026"}
-            </span>
-          </p>
-          <ul className="mt-3 space-y-1.5 text-ink">
-            <li>
-              <strong>Candidate:</strong>{" "}
-              <span className="font-mono">riya.verma@inbox.example</span>
-            </li>
-            <li>
-              <strong>HR (Nimbus):</strong>{" "}
-              <span className="font-mono">tara.joshi@nimbusledger.example</span>
-            </li>
-            <li>
-              <strong>Coordinator:</strong>{" "}
-              <span className="font-mono">meera.rao@riverbendit.example</span>
-            </li>
-            <li>
-              <strong>Platform admin:</strong>{" "}
-              <span className="font-mono">admin@offerprint.example</span>
-            </li>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-muted-ink">
+              Shared password:{" "}
+              <span className="font-mono text-ink">
+                {process.env.DEMO_PASSWORD || "Offerprint@Demo2026"}
+              </span>
+            </p>
+            <CopyButton
+              value={process.env.DEMO_PASSWORD || "Offerprint@Demo2026"}
+              label="Copy password"
+            />
+          </div>
+          <ul className="mt-3 space-y-2 text-ink">
+            {[
+              { role: "Candidate", email: "riya.verma@inbox.example" },
+              { role: "HR (Nimbus)", email: "tara.joshi@nimbusledger.example" },
+              { role: "Coordinator", email: "meera.rao@riverbendit.example" },
+              { role: "Platform admin", email: "admin@offerprint.example" },
+            ].map((demo) => (
+              <li key={demo.email} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong>{demo.role}:</strong>{" "}
+                  <span className="font-mono">{demo.email}</span>
+                </span>
+                <CopyButton value={demo.email} label={`Copy ${demo.role} email`} />
+              </li>
+            ))}
           </ul>
         </section>
       </main>

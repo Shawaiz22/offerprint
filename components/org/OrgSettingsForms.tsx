@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { UNDO_WINDOW_MAX, UNDO_WINDOW_MIN } from "@/lib/constants";
 import { requestOrgChangeAction, updateOrgFreeFieldsAction } from "@/server/actions/org";
 
@@ -14,6 +15,7 @@ interface OrgFreeFieldsFormProps {
 
 export function OrgFreeFieldsForm(props: OrgFreeFieldsFormProps) {
   const [state, action, pending] = useActionState(updateOrgFreeFieldsAction, null);
+  useActionToast(state, "Settings saved");
 
   return (
     <form action={action} className="space-y-4">
@@ -114,6 +116,7 @@ export function OrgFreeFieldsForm(props: OrgFreeFieldsFormProps) {
 
 export function OrgChangeRequestForm() {
   const [state, action, pending] = useActionState(requestOrgChangeAction, null);
+  useActionToast(state, "Change request submitted");
 
   return (
     <form action={action} className="space-y-4">

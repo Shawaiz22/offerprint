@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { decideCaseAction } from "@/server/actions/fraud";
 
 export function AdminCaseDecisionForm({ caseId }: { caseId: string }) {
   const [state, action, pending] = useActionState(decideCaseAction, null);
+  useActionToast(state, "Case decision recorded");
 
   return (
     <form action={action} className="space-y-4">

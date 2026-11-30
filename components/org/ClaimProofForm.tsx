@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { CopyButton } from "@/components/CopyButton";
+import { useActionToast } from "@/components/ToastProvider";
 import { submitClaimProofAction } from "@/server/actions/org";
 
 interface ClaimProofFormProps {
@@ -18,6 +20,7 @@ interface ClaimProofFormProps {
 export function ClaimProofForm(props: ClaimProofFormProps) {
   const [mode, setMode] = useState<"dns" | "letter">("dns");
   const [state, action, pending] = useActionState(submitClaimProofAction, null);
+  useActionToast(state);
 
   return (
     <form action={action} className="space-y-5">
@@ -152,7 +155,10 @@ export function ClaimProofForm(props: ClaimProofFormProps) {
             <p>Add this TXT record to your domain DNS:</p>
             <div className="rounded-[4px] border border-rule bg-sheet p-3 font-mono text-[12.8px]">
               <p>Host: _offerprint.{props.domain}</p>
-              <p className="mt-1 break-all">Value: offerprint-verify={props.dnsToken}</p>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                <p className="break-all">Value: offerprint-verify={props.dnsToken}</p>
+                <CopyButton value={`offerprint-verify=${props.dnsToken}`} label="Copy value" />
+              </div>
             </div>
           </div>
         ) : (

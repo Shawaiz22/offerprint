@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { inviteAdminAction } from "@/server/actions/org";
 
 export function InviteAdminForm({ primaryDomain }: { primaryDomain: string }) {
   const [state, action, pending] = useActionState(inviteAdminAction, null);
+  useActionToast(state, "Admin invite sent");
 
   return (
     <form action={action} className="space-y-3">

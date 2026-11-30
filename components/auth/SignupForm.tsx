@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { startSignupAction, verifySignupOtpAction } from "@/server/actions/auth";
 
 export function SignupForm() {
   const [flow, setFlow] = useState<"candidate" | "staff">("candidate");
   const [startState, startAction, startPending] = useActionState(startSignupAction, null);
   const [verifyState, verifyAction, verifyPending] = useActionState(verifySignupOtpAction, null);
+
+  useActionToast(startState);
+  useActionToast(verifyState, "Account verified");
 
   if (verifyState?.ok) {
     return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { decideClaimAction } from "@/server/actions/org";
 
 interface AdminClaimReviewCardProps {
@@ -21,6 +22,7 @@ interface AdminClaimReviewCardProps {
 
 export function AdminClaimReviewCard(props: AdminClaimReviewCardProps) {
   const [state, action, pending] = useActionState(decideClaimAction, null);
+  useActionToast(state, "Claim decision recorded");
 
   return (
     <div className="rounded-[8px] border border-rule bg-sheet p-5">

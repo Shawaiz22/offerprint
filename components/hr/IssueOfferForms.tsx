@@ -1,12 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { formatInr } from "@/lib/format";
 import { validateOfferBatchCsv, type BatchValidationResult } from "@/lib/offers/validate-batch";
 import { issueBulkBatchAction, issueSingleOfferAction } from "@/server/actions/offers";
 
 export function SingleOfferForm({ undoWindowMinutes }: { undoWindowMinutes: number }) {
   const [state, action, pending] = useActionState(issueSingleOfferAction, null);
+  useActionToast(state, "Offer issued");
   const [reviewing, setReviewing] = useState(false);
   const [preview, setPreview] = useState({
     candidateName: "",
@@ -223,6 +225,7 @@ export function BulkCsvOfferForm() {
   const [csvText, setCsvText] = useState("");
   const [validation, setValidation] = useState<BatchValidationResult | null>(null);
   const [state, action, pending] = useActionState(issueBulkBatchAction, null);
+  useActionToast(state, "Offer batch scheduled");
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

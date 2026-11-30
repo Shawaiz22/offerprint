@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { CopyButton } from "@/components/CopyButton";
+import { useActionToast } from "@/components/ToastProvider";
 import { CONSENT_DEFAULT_DAYS, CONSENT_MAX_DAYS } from "@/lib/constants";
 import { CONSENT_FIELD_LABELS, CONSENT_FIELDS } from "@/lib/consent/fields";
 import { createShareLinkAction } from "@/server/actions/consent";
@@ -11,6 +13,7 @@ export function ShareLinkForm({
   offers: { id: string; code: string; issuerNameAtIssue: string; role: string }[];
 }) {
   const [state, action, pending] = useActionState(createShareLinkAction, null);
+  useActionToast(state, "Share link created.");
 
   return (
     <form action={action} className="space-y-4">
@@ -21,7 +24,10 @@ export function ShareLinkForm({
       ) : null}
       {state?.ok ? (
         <div role="status" className="rounded-[4px] border border-verified bg-paper p-3 text-[14px]">
-          <p className="font-medium text-verified">Share link created (staff-only):</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-medium text-verified">Share link created (staff-only):</p>
+            <CopyButton value={state.data.shareUrl} label="Copy link" />
+          </div>
           <p className="mt-1 break-all font-mono text-[12.8px] text-ink">{state.data.shareUrl}</p>
         </div>
       ) : null}

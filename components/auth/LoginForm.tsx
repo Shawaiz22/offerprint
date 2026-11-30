@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { loginAction } from "@/server/actions/auth";
 
 export function LoginForm({ nextPath }: { nextPath?: string }) {
   const [state, action, pending] = useActionState(loginAction, null);
+  useActionToast(state);
 
   return (
     <form action={action} className="space-y-4">

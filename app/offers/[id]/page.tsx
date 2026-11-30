@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
+import { CopyButton } from "@/components/CopyButton";
 import { OfferPrint, type OfferPrintStatus } from "@/components/OfferPrint";
 import { formatInr, formatLpa } from "@/lib/format";
 import { can } from "@/lib/permissions";
@@ -61,7 +62,10 @@ export default async function OfferDetailPage({
       <main id="main-content" className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-mono text-[14px] text-muted-ink">{row.code}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-[14px] text-muted-ink">{row.code}</p>
+              <CopyButton value={row.code} label="Copy code" />
+            </div>
             <h1 className="text-[25px] font-semibold text-ink">
               {row.issuerNameAtIssue} — {row.role}
             </h1>

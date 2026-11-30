@@ -1,11 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { CONSENT_FIELD_LABELS, CONSENT_FIELDS } from "@/lib/consent/fields";
 import { requestConsentAction } from "@/server/actions/consent";
 
 export function RequestConsentForm() {
   const [state, action, pending] = useActionState(requestConsentAction, null);
+  useActionToast(state);
 
   return (
     <form action={action} className="space-y-4">

@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import { reportFraudAction } from "@/server/actions/fraud";
 
 export function ReportFraudForm() {
   const [state, action, pending] = useActionState(reportFraudAction, null);
+  useActionToast(state);
 
   return (
     <form action={action} className="space-y-4">

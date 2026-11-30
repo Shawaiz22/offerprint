@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { PrintLoader } from "@/components/PrintLoader";
+import { useActionToast } from "@/components/ToastProvider";
 import { confirmSubmissionAction, uploadAndExtractAction } from "@/server/actions/submissions";
 
 export function UploadLetterFlow() {
   const [uploadState, uploadAction, uploadPending] = useActionState(uploadAndExtractAction, null);
   const [confirmState, confirmAction, confirmPending] = useActionState(confirmSubmissionAction, null);
+  useActionToast(uploadState);
+  useActionToast(confirmState);
 
   if (uploadPending) {
     return <PrintLoader size="lg" step="Reading the letter" />;

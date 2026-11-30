@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionToast } from "@/components/ToastProvider";
 import {
   removeExtraEmailAction,
   sendExtraEmailOtpAction,
@@ -17,6 +18,9 @@ export interface EmailRow {
 export function ExtraEmailsPanel({ emails }: { emails: EmailRow[] }) {
   const [sendState, sendAction, sendPending] = useActionState(sendExtraEmailOtpAction, null);
   const [verifyState, verifyAction, verifyPending] = useActionState(verifyExtraEmailOtpAction, null);
+
+  useActionToast(sendState);
+  useActionToast(verifyState, "Email verified and linked");
 
   return (
     <div className="space-y-6">

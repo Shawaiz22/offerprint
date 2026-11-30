@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { PrintLoader } from "@/components/PrintLoader";
+import { ToastProvider } from "@/components/ToastProvider";
 import "./globals.css";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -37,15 +38,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <Suspense
-          fallback={
-            <div className="mx-auto max-w-md px-4 py-16">
-              <PrintLoader size="sm" step="Loading Offerprint" />
-            </div>
-          }
-        >
-          {children}
-        </Suspense>
+        <ToastProvider>
+          <Suspense
+            fallback={
+              <div className="mx-auto max-w-md px-4 py-16">
+                <PrintLoader size="sm" step="Loading Offerprint" />
+              </div>
+            }
+          >
+            {children}
+          </Suspense>
+        </ToastProvider>
       </body>
     </html>
   );
