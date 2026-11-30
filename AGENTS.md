@@ -1,5 +1,7 @@
 # AGENTS.md: rules for building Offerprint
 
+Before any change, read docs/QUALITY.md. A change is not done until `npm run check` passes and the Definition of done is met. Never lower thresholds, disable rules, skip tests or add eslint-disable to pass a check. Fix the code instead.
+
 Read this file at the start of every task. Then read the files listed for your step in PLAN.md.
 These rules win over your own habits. If a rule blocks you, write why in docs/DECISIONS.md and pick
 the closest option that keeps the rule's intent.

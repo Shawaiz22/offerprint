@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/*.ts", "tests/e2e/*.spec.ts", "tests/setup.ts"],
+  "project": ["**/*.{ts,tsx,mts}"]
+}
