@@ -105,16 +105,6 @@ export async function startPendingSignup(
       error: { code: "INVALID_EMAIL", message: "Enter a valid email address.", field: "email" },
     };
   }
-  if (domainClass.kind === "disposable") {
-    return {
-      ok: false,
-      error: {
-        code: "DISPOSABLE_EMAIL",
-        message: "Disposable email addresses are not allowed.",
-        field: "email",
-      },
-    };
-  }
 
   let collegeWarning: string | undefined;
   if (input.flow === "candidate") {
@@ -123,6 +113,16 @@ export async function startPendingSignup(
         "You may lose this inbox when you leave. Use a personal email to log in, and add this one later as an extra email.";
     }
   } else {
+    if (domainClass.kind === "disposable") {
+      return {
+        ok: false,
+        error: {
+          code: "DISPOSABLE_EMAIL",
+          message: "Disposable email addresses are not allowed for staff or company accounts.",
+          field: "email",
+        },
+      };
+    }
     if (domainClass.kind === "free") {
       return {
         ok: false,
