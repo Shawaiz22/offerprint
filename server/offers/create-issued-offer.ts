@@ -1,6 +1,5 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { sql } from "drizzle-orm";
 import { encryptDocument } from "@/lib/crypto/document-encryption";
 import {
   computeOfferFingerprint,
@@ -8,6 +7,7 @@ import {
   signOfferPayload,
 } from "@/lib/crypto/offer-signature";
 import { getEnv } from "@/lib/env";
+import { allocateOfferCode } from "@/server/offers/allocate-offer-code";
 import { generateOfferLetterPdf } from "@/server/offers/generate-letter-pdf";
 import { document, offer } from "@/server/db/schema";
 import type { AppDb } from "@/server/db";
@@ -37,19 +37,8 @@ export interface CreateIssuedOfferInput {
 
 type DbTx = Pick<AppDb, "execute" | "insert">;
 
-/** Allocates an offer code, signs the canonical payload, generates/encrypts the PDF, and inserts the offer row. */
-export async function createIssuedOfferRow(
-  tx: DbTx,
-  input: CreateIssuedOfferInput,
-): Promise<{ id: string; code: string; verifyToken: string; letterDocumentId: string }> {
-  const seqResult = await tx.execute(sql`SELECT nextval('offer_code_seq')::bigint AS n`);
-  const seqNum = Number((seqResult.rows[0] as { n: string | number } | undefined)?.n ?? 1);
-  const year = new Date().getUTCFullYear();
-  const code = `OP-${year}-${String(seqNum).padStart(6, "0")}`;
-  const verifyToken = randomBytes(16).toString("base64url");
-
-  const env = getEnv();
-  const signature = signOfferPayload(
+function signIssuedOffer(input: CreateIssuedOfferInput, code: string): string {
+  return signOfferPayload(
     {
       version: SIGNED_PAYLOAD_VERSION,
       code,
@@ -64,42 +53,41 @@ export async function createIssuedOfferRow(
       joiningDate: input.joiningDate,
       expiresOn: input.expiresOn,
     },
-    env.OFFERPRINT_SIGNING_PRIVATE_KEY,
+    getEnv().OFFERPRINT_SIGNING_PRIVATE_KEY,
   );
+}
 
-  const fingerprint = computeOfferFingerprint({
-    candidateName: input.candidateName,
+/** Uses the HR-attached PDF when present; otherwise renders the standard Offerprint letter. */
+async function resolveLetterPdf(input: CreateIssuedOfferInput, code: string, verifyToken: string): Promise<Buffer> {
+  if (input.attachedPdfBuffer) {
+    return input.attachedPdfBuffer;
+  }
+  return generateOfferLetterPdf({
+    code,
+    verifyToken,
+    issuerName: input.issuerName,
     issuerDomain: input.issuerDomain,
+    candidateName: input.candidateName,
+    candidateEmail: input.candidateEmail,
     role: input.role,
+    location: input.location,
     annualCtc: input.annualCtc,
+    annualFixed: input.annualFixed,
+    annualVariable: input.annualVariable,
     offerDate: input.offerDate,
+    joiningDate: input.joiningDate,
+    expiresOn: input.expiresOn,
   });
+}
 
-  const pdfBuffer =
-    input.attachedPdfBuffer ??
-    (await generateOfferLetterPdf({
-      code,
-      verifyToken,
-      issuerName: input.issuerName,
-      issuerDomain: input.issuerDomain,
-      candidateName: input.candidateName,
-      candidateEmail: input.candidateEmail,
-      role: input.role,
-      location: input.location,
-      annualCtc: input.annualCtc,
-      annualFixed: input.annualFixed,
-      annualVariable: input.annualVariable,
-      offerDate: input.offerDate,
-      joiningDate: input.joiningDate,
-      expiresOn: input.expiresOn,
-    }));
-
-  const encrypted = encryptDocument(pdfBuffer, env.DOCUMENT_ENCRYPTION_KEY);
+/** Encrypts the letter and stores it as an org-owned issued_letter document. */
+async function storeIssuedLetter(tx: DbTx, orgId: string, pdfBuffer: Buffer) {
+  const encrypted = encryptDocument(pdfBuffer, getEnv().DOCUMENT_ENCRYPTION_KEY);
   const [doc] = await tx
     .insert(document)
     .values({
       ownerUserId: null,
-      orgId: input.orgId,
+      orgId,
       kind: "issued_letter",
       mime: "application/pdf",
       sizeBytes: pdfBuffer.length,
@@ -109,6 +97,27 @@ export async function createIssuedOfferRow(
       authTag: encrypted.authTag,
     })
     .returning({ id: document.id });
+  return { documentId: doc.id, sha256: encrypted.sha256 };
+}
+
+/** Allocates an offer code, signs the canonical payload, generates/encrypts the PDF, and inserts the offer row. */
+export async function createIssuedOfferRow(
+  tx: DbTx,
+  input: CreateIssuedOfferInput,
+): Promise<{ id: string; code: string; verifyToken: string; letterDocumentId: string }> {
+  const code = await allocateOfferCode(tx);
+  const verifyToken = randomBytes(16).toString("base64url");
+  const signature = signIssuedOffer(input, code);
+  const fingerprint = computeOfferFingerprint({
+    candidateName: input.candidateName,
+    issuerDomain: input.issuerDomain,
+    role: input.role,
+    annualCtc: input.annualCtc,
+    offerDate: input.offerDate,
+  });
+
+  const pdfBuffer = await resolveLetterPdf(input, code, verifyToken);
+  const letter = await storeIssuedLetter(tx, input.orgId, pdfBuffer);
 
   const [created] = await tx
     .insert(offer)
@@ -136,18 +145,13 @@ export async function createIssuedOfferRow(
       verificationStatus: "Verified",
       signature,
       signedPayloadVersion: SIGNED_PAYLOAD_VERSION,
-      letterDocumentId: doc.id,
-      letterSha256: encrypted.sha256,
+      letterDocumentId: letter.documentId,
+      letterSha256: letter.sha256,
       sendAfter: input.sendAfter,
       sentAt: input.sentAt ?? null,
       fingerprint,
     })
     .returning({ id: offer.id });
 
-  return {
-    id: created.id,
-    code,
-    verifyToken,
-    letterDocumentId: doc.id,
-  };
+  return { id: created.id, code, verifyToken, letterDocumentId: letter.documentId };
 }

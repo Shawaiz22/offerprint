@@ -47,19 +47,9 @@ export interface SessionContext {
   sanctions: SanctionForAuth[];
 }
 
-/** Loads the current authenticated user, active membership, org, and applicable sanctions. */
-export async function getSessionContext(): Promise<SessionContext | null> {
-  await connection();
-  const auth = getAuth();
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+type AppDbHandle = ReturnType<typeof getDb>;
 
-  if (!session?.user?.id) {
-    return null;
-  }
-
-  const db = getDb();
+async function loadUserRow(db: AppDbHandle, userId: string) {
   const [dbUser] = await db
     .select({
       id: user.id,
@@ -74,13 +64,12 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       deletedAt: user.deletedAt,
     })
     .from(user)
-    .where(eq(user.id, session.user.id))
+    .where(eq(user.id, userId))
     .limit(1);
+  return dbUser;
+}
 
-  if (!dbUser || dbUser.deletedAt !== null) {
-    return null;
-  }
-
+async function loadActiveMembershipRow(db: AppDbHandle, userId: string) {
   const [activeMembership] = await db
     .select({
       id: membership.id,
@@ -97,18 +86,24 @@ export async function getSessionContext(): Promise<SessionContext | null> {
     })
     .from(membership)
     .innerJoin(organization, eq(membership.orgId, organization.id))
-    .where(and(eq(membership.userId, dbUser.id), eq(membership.status, "active")))
+    .where(and(eq(membership.userId, userId), eq(membership.status, "active")))
     .limit(1);
+  return activeMembership;
+}
 
-  const sanctionConditions = [eq(sanction.userId, dbUser.id)];
-  if (dbUser.phoneHash) {
-    sanctionConditions.push(eq(sanction.phoneHash, dbUser.phoneHash));
+async function loadSanctions(
+  db: AppDbHandle,
+  target: { userId: string; phoneHash: string; orgId?: string },
+): Promise<SanctionForAuth[]> {
+  const conditions = [eq(sanction.userId, target.userId)];
+  if (target.phoneHash) {
+    conditions.push(eq(sanction.phoneHash, target.phoneHash));
   }
-  if (activeMembership?.orgId) {
-    sanctionConditions.push(eq(sanction.orgId, activeMembership.orgId));
+  if (target.orgId) {
+    conditions.push(eq(sanction.orgId, target.orgId));
   }
 
-  const sanctionRows = await db
+  const rows = await db
     .select({
       level: sanction.level,
       startsAt: sanction.startsAt,
@@ -116,14 +111,66 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       liftedAt: sanction.liftedAt,
     })
     .from(sanction)
-    .where(or(...sanctionConditions));
+    .where(or(...conditions));
 
-  const sanctions: SanctionForAuth[] = sanctionRows.map((row) => ({
+  return rows.map((row) => ({
     level: row.level as SanctionLevel,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
     liftedAt: row.liftedAt,
   }));
+}
+
+type ActiveMembershipRow = NonNullable<Awaited<ReturnType<typeof loadActiveMembershipRow>>>;
+
+function toMembership(row: ActiveMembershipRow): NonNullable<SessionContext["membership"]> {
+  return {
+    id: row.id,
+    orgId: row.orgId,
+    role: row.role as MembershipRole,
+    status: row.status as MembershipStatus,
+    permissions: row.permissions,
+    orgType: row.orgType as OrgType,
+    orgStatus: row.orgStatus as OrgStatus,
+  };
+}
+
+function toOrganization(row: ActiveMembershipRow): NonNullable<SessionContext["organization"]> {
+  return {
+    id: row.orgId,
+    type: row.orgType as OrgType,
+    displayName: row.orgDisplayName,
+    primaryDomain: row.orgPrimaryDomain,
+    status: row.orgStatus as OrgStatus,
+    undoWindowMinutes: row.orgUndoWindowMinutes,
+    isDemo: row.orgIsDemo,
+  };
+}
+
+/** Loads the current authenticated user, active membership, org, and applicable sanctions. */
+export async function getSessionContext(): Promise<SessionContext | null> {
+  await connection();
+  const auth = getAuth();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user?.id) {
+    return null;
+  }
+
+  const db = getDb();
+  const dbUser = await loadUserRow(db, session.user.id);
+  if (!dbUser || dbUser.deletedAt !== null) {
+    return null;
+  }
+
+  const activeMembership = await loadActiveMembershipRow(db, dbUser.id);
+  const sanctions = await loadSanctions(db, {
+    userId: dbUser.id,
+    phoneHash: dbUser.phoneHash,
+    orgId: activeMembership?.orgId,
+  });
 
   return {
     user: {
@@ -137,28 +184,8 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       isDemo: dbUser.isDemo,
       deletionScheduledAt: dbUser.deletionScheduledAt,
     },
-    membership: activeMembership
-      ? {
-          id: activeMembership.id,
-          orgId: activeMembership.orgId,
-          role: activeMembership.role as MembershipRole,
-          status: activeMembership.status as MembershipStatus,
-          permissions: activeMembership.permissions,
-          orgType: activeMembership.orgType as OrgType,
-          orgStatus: activeMembership.orgStatus as OrgStatus,
-        }
-      : null,
-    organization: activeMembership
-      ? {
-          id: activeMembership.orgId,
-          type: activeMembership.orgType as OrgType,
-          displayName: activeMembership.orgDisplayName,
-          primaryDomain: activeMembership.orgPrimaryDomain,
-          status: activeMembership.orgStatus as OrgStatus,
-          undoWindowMinutes: activeMembership.orgUndoWindowMinutes,
-          isDemo: activeMembership.orgIsDemo,
-        }
-      : null,
+    membership: activeMembership ? toMembership(activeMembership) : null,
+    organization: activeMembership ? toOrganization(activeMembership) : null,
     sanctions,
   };
 }

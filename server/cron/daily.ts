@@ -14,14 +14,12 @@ import {
 import { executeAccountDeletion } from "@/server/deletion/execute-deletion";
 import { processDueBatches } from "@/server/offers/process-batches";
 
-/** Runs all daily maintenance jobs: expirations, reminders, due batches, and scheduled deletions. */
-export async function runDailyJobs() {
-  const db = getDb();
-  const now = new Date();
-  const todayIso = now.toISOString().slice(0, 10);
+type Db = ReturnType<typeof getDb>;
 
-  // 1. Expire offers past expires_on
-  const expiredOffers = await db
+const DAY_MS = 24 * 60 * 60_000;
+
+async function expireOffers(db: Db, todayIso: string): Promise<number> {
+  const expired = await db
     .update(offer)
     .set({ verificationStatus: "Expired" })
     .where(
@@ -34,9 +32,12 @@ export async function runDailyJobs() {
       ),
     )
     .returning({ id: offer.id });
+  return expired.length;
+}
 
-  // 2. Send verification reminders after 3 days (max 3)
-  const reminderCutoff = new Date(now.getTime() - REMINDER_AFTER_DAYS * 24 * 60 * 60_000);
+/** Reminds the org's active members about verification requests waiting longer than the cutoff (max reminders per request). */
+async function sendVerificationReminders(db: Db, now: Date): Promise<number> {
+  const reminderCutoff = new Date(now.getTime() - REMINDER_AFTER_DAYS * DAY_MS);
   const staleRequests = await db
     .select()
     .from(verificationRequest)
@@ -59,13 +60,13 @@ export async function runDailyJobs() {
       .where(eq(verificationRequest.id, vr.id));
 
     if (vr.orgId) {
-      const admins = await db
+      const members = await db
         .select({ userId: membership.userId })
         .from(membership)
         .where(and(eq(membership.orgId, vr.orgId), eq(membership.status, "active")));
-      for (const a of admins) {
+      for (const member of members) {
         await db.insert(notification).values({
-          userId: a.userId,
+          userId: member.userId,
           type: "verification.reminder",
           title: "Verification request waiting",
           body: "A candidate submission has been waiting for over 3 days.",
@@ -74,26 +75,25 @@ export async function runDailyJobs() {
       }
     }
   }
+  return staleRequests.length;
+}
 
-  // 3. Expire pending org claims past expires_at
+async function expireOrgClaimsAndConsentRequests(db: Db, now: Date): Promise<number> {
   const expiredClaims = await db
     .update(orgClaim)
     .set({ status: "expired" })
-    .where(
-      and(
-        inArray(orgClaim.status, ["pending", "needs_info"]),
-        lte(orgClaim.expiresAt, now),
-      ),
-    )
+    .where(and(inArray(orgClaim.status, ["pending", "needs_info"]), lte(orgClaim.expiresAt, now)))
     .returning({ id: orgClaim.id });
 
-  // 4. Mark lapsed consent requests
   await db
     .update(consentRequest)
     .set({ status: "expired" })
     .where(and(eq(consentRequest.status, "pending"), lte(consentRequest.expiresAt, now)));
 
-  // 5. Run due account deletions
+  return expiredClaims.length;
+}
+
+async function runDueAccountDeletions(db: Db, now: Date): Promise<number> {
   const dueUsers = await db
     .select({ id: user.id })
     .from(user)
@@ -108,15 +108,19 @@ export async function runDailyJobs() {
   for (const u of dueUsers) {
     await executeAccountDeletion(u.id);
   }
+  return dueUsers.length;
+}
 
-  // 6. Process due offer batches
+/** Runs all daily maintenance jobs: expirations, reminders, due batches, and scheduled deletions. */
+export async function runDailyJobs() {
+  const db = getDb();
+  const now = new Date();
+
+  const expiredOffers = await expireOffers(db, now.toISOString().slice(0, 10));
+  const remindedRequests = await sendVerificationReminders(db, now);
+  const expiredClaims = await expireOrgClaimsAndConsentRequests(db, now);
+  const deletedUsers = await runDueAccountDeletions(db, now);
   const batchResult = await processDueBatches();
 
-  return {
-    expiredOffers: expiredOffers.length,
-    remindedRequests: staleRequests.length,
-    expiredClaims: expiredClaims.length,
-    deletedUsers: dueUsers.length,
-    ...batchResult,
-  };
+  return { expiredOffers, remindedRequests, expiredClaims, deletedUsers, ...batchResult };
 }
