@@ -5,7 +5,7 @@ export default defineConfig({
   test: {
     environment: "node",
     fileParallelism: false,
-    include: ["lib/**/*.test.ts", "server/**/*.test.ts", "components/**/*.test.tsx"],
+    include: ["lib/**/*.test.ts", "server/**/*.test.ts", "components/**/*.test.tsx", "tests/helpers/**/*.test.ts"],
     setupFiles: ["./tests/setup.ts"],
     coverage: {
       provider: "v8",
@@ -17,8 +17,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "."),
-      "server-only": path.resolve(__dirname, "node_modules/server-only/empty.js"),
+      "@": path.resolve(import.meta.dirname, "."),
+      "server-only": path.resolve(import.meta.dirname, "node_modules/server-only/empty.js"),
     },
   },
 });
