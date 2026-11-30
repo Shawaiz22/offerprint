@@ -17,7 +17,7 @@ test("HR issues an offer, candidate sees it, HR requests consent, candidate appr
   await page.getByLabel("Candidate email").fill("riya.verma@inbox.example");
   await page.getByLabel("Purpose (max 200 chars)").fill("E2E CTC verification");
   await page.getByRole("button", { name: "Send consent request" }).click();
-  await expect(page.getByText("Request sent.")).toBeVisible();
+  await expect(page.locator("#main-content").getByText("Request sent.")).toBeVisible();
 
   // 3. Log out and log in as Riya
   await page.getByRole("button", { name: "Log out" }).click();
@@ -29,5 +29,5 @@ test("HR issues an offer, candidate sees it, HR requests consent, candidate appr
 
   // 4. Approve CTC only on Requests tab
   await page.goto("/candidate?tab=requests");
-  await expect(page.getByText("Nimbus Ledger Pvt Ltd requested access")).toBeVisible();
+  await expect(page.getByText("Nimbus Ledger Pvt Ltd requested access").first()).toBeVisible();
 });
