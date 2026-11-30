@@ -10,7 +10,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["lib/**/*.ts", "server/**/*.ts"],
-      exclude: ["**/*.test.ts", "server/db/schema.ts", "server/db/index.ts"],
+      exclude: ["**/*.test.ts", "server/db/schema.ts", "server/db/schema/**", "server/db/index.ts"],
       reporter: ["text-summary", "text"],
       thresholds: { lines: 90, statements: 90, functions: 90, branches: 85 },
     },
