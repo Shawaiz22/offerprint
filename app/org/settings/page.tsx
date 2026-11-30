@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { OrgChangeRequestForm, OrgFreeFieldsForm } from "@/components/org/OrgSettingsForms";
 import { can } from "@/lib/permissions";
-import { cancelOrgChangeAction } from "@/server/actions/org";
+import { cancelOrgChangeAction } from "@/server/actions/org/settings";
 import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { organization, orgChangeRequest } from "@/server/db/schema";

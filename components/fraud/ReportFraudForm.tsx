@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { useActionToast } from "@/components/ToastProvider";
-import { reportFraudAction } from "@/server/actions/fraud";
+import { reportFraudAction } from "@/server/actions/fraud-report";
 
 export function ReportFraudForm() {
   const [state, action, pending] = useActionState(reportFraudAction, null);

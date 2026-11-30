@@ -23,7 +23,7 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex min-h-8 items-center rounded-[4px] border border-rule bg-sheet px-2.5 py-1 text-[12.8px] font-medium text-ink hover:bg-paper"
+      className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-2.5 py-1 text-[12.8px] font-medium text-ink hover:bg-paper"
     >
       {copied ? "Copied" : label}
     </button>

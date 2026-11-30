@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { useActionToast } from "@/components/ToastProvider";
-import { requestPasswordResetAction, resetPasswordAction } from "@/server/actions/auth";
+import { requestPasswordResetAction, resetPasswordAction } from "@/server/actions/auth/session";
 
 export function ResetPasswordForm() {
   const [reqState, reqAction, reqPending] = useActionState(requestPasswordResetAction, null);

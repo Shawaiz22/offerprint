@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { formatInr } from "@/lib/format";
 import { can } from "@/lib/permissions";
-import { decideVerificationRequestAction } from "@/server/actions/submissions";
+import { decideVerificationRequestAction } from "@/server/actions/verification-decision";
 import { requireSession } from "@/server/auth/guards";
 import { getDb } from "@/server/db";
 import { offer, verificationRequest } from "@/server/db/schema";

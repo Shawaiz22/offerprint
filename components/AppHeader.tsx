@@ -1,6 +1,33 @@
 import Link from "next/link";
-import { logoutAction } from "@/server/actions/auth";
+import { logoutAction } from "@/server/actions/auth/session";
 import type { SessionContext } from "@/server/auth/guards";
+
+type NavLink = { href: string; label: string };
+
+const NAV_LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper";
+
+/** Picks the workspace links that fit the signed-in role. */
+function workspaceLinks({ user, organization, membership }: SessionContext): NavLink[] {
+  if (user.kind === "candidate") {
+    return [
+      { href: "/candidate", label: "Offers" },
+      { href: "/insights", label: "Insights" },
+      { href: "/settings", label: "Settings" },
+    ];
+  }
+  if (user.kind === "platform_admin") {
+    return [{ href: "/admin", label: "Admin queues" }];
+  }
+  if (organization && membership?.status === "active") {
+    const home =
+      organization.type === "institution"
+        ? { href: "/coordinator", label: "Placements" }
+        : { href: "/hr", label: "HR portal" };
+    return [home, { href: "/org/team", label: "Team" }, { href: "/org/settings", label: "Organization" }];
+  }
+  return [];
+}
 
 interface AppHeaderProps {
   session: SessionContext;
@@ -9,7 +36,14 @@ interface AppHeaderProps {
 
 /** Shared top navigation bar for authenticated Offerprint workspaces. */
 export function AppHeader({ session, unreadNotifications = 0 }: AppHeaderProps) {
-  const { user, organization, membership } = session;
+  const { user, organization } = session;
+  const links: NavLink[] = [
+    ...workspaceLinks(session),
+    { href: "/notifications", label: `Notifications${unreadNotifications > 0 ? ` (${unreadNotifications})` : ""}` },
+  ];
+  if (user.kind !== "platform_admin") {
+    links.push({ href: "/report", label: "Report fraud" });
+  }
 
   return (
     <header className="border-b border-rule bg-sheet">
@@ -29,84 +63,11 @@ export function AppHeader({ session, unreadNotifications = 0 }: AppHeaderProps) 
           ) : null}
 
           <nav aria-label="Workspace navigation" className="flex flex-wrap items-center gap-1 sm:gap-2">
-            {user.kind === "candidate" ? (
-              <>
-                <Link
-                  href="/candidate"
-                  className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-                >
-                  Offers
-                </Link>
-                <Link
-                  href="/insights"
-                  className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-                >
-                  Insights
-                </Link>
-                <Link
-                  href="/settings"
-                  className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-                >
-                  Settings
-                </Link>
-              </>
-            ) : null}
-
-            {user.kind === "staff" && organization && membership?.status === "active" ? (
-              <>
-                {organization.type === "institution" ? (
-                  <Link
-                    href="/coordinator"
-                    className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-                  >
-                    Placements
-                  </Link>
-                ) : (
-                  <Link
-                    href="/hr"
-                    className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-                  >
-                    HR portal
-                  </Link>
-                )}
-                <Link
-                  href="/org/team"
-                  className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-                >
-                  Team
-                </Link>
-                <Link
-                  href="/org/settings"
-                  className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-                >
-                  Organization
-                </Link>
-              </>
-            ) : null}
-
-            {user.kind === "platform_admin" ? (
-              <Link
-                href="/admin"
-                className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-              >
-                Admin queues
+            {links.map((link) => (
+              <Link key={link.href} href={link.href} className={NAV_LINK_CLASS}>
+                {link.label}
               </Link>
-            ) : null}
-
-            <Link
-              href="/notifications"
-              className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-            >
-              Notifications{unreadNotifications > 0 ? ` (${unreadNotifications})` : ""}
-            </Link>
-            {user.kind !== "platform_admin" ? (
-              <Link
-                href="/report"
-                className="inline-flex min-h-11 items-center rounded-[4px] px-3 text-[14px] font-medium text-ink hover:bg-paper"
-              >
-                Report fraud
-              </Link>
-            ) : null}
+            ))}
           </nav>
         </div>
 

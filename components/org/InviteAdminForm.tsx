@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { useActionToast } from "@/components/ToastProvider";
-import { inviteAdminAction } from "@/server/actions/org";
+import { inviteAdminAction } from "@/server/actions/org/team";
 
 export function InviteAdminForm({ primaryDomain }: { primaryDomain: string }) {
   const [state, action, pending] = useActionState(inviteAdminAction, null);

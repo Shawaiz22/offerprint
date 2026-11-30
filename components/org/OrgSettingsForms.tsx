@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { useActionToast } from "@/components/ToastProvider";
 import { UNDO_WINDOW_MAX, UNDO_WINDOW_MIN } from "@/lib/constants";
-import { requestOrgChangeAction, updateOrgFreeFieldsAction } from "@/server/actions/org";
+import { requestOrgChangeAction, updateOrgFreeFieldsAction } from "@/server/actions/org/settings";
 
 interface OrgFreeFieldsFormProps {
   displayName: string;

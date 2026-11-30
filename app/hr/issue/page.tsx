@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
-import { BulkCsvOfferForm, SingleOfferForm } from "@/components/hr/IssueOfferForms";
+import { BulkCsvOfferForm } from "@/components/hr/BulkCsvOfferForm";
+import { SingleOfferForm } from "@/components/hr/SingleOfferForm";
 import { can } from "@/lib/permissions";
 import { requireSession } from "@/server/auth/guards";
 

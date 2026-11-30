@@ -7,6 +7,30 @@ export type OfferPrintStatus =
   | "Expired"
   | "Withdrawn";
 
+const STROKE_COLOR: Record<OfferPrintStatus, string> = {
+  Verified: "var(--ink)",
+  "Pending Verification": "var(--pending)",
+  Rejected: "var(--rejected)",
+  Expired: "var(--expired)",
+  Withdrawn: "var(--expired)",
+};
+
+const BADGE_CLASS: Record<OfferPrintStatus, string> = {
+  Verified: "border-verified text-verified",
+  "Pending Verification": "border-pending text-pending",
+  Rejected: "border-rejected text-rejected",
+  Expired: "border-expired text-expired",
+  Withdrawn: "border-expired text-expired",
+};
+
+const BADGE_GLYPH: Record<OfferPrintStatus, string> = {
+  Verified: "●",
+  "Pending Verification": "◐",
+  Rejected: "✕",
+  Expired: "○",
+  Withdrawn: "○",
+};
+
 interface OfferPrintProps {
   seed: string;
   code: string;
@@ -27,24 +51,6 @@ export function OfferPrint({
   const isPending = status === "Pending Verification";
   const isExpiredOrWithdrawn = status === "Expired" || status === "Withdrawn";
   const arcs = buildPrintPaths(seed, { rejected: isRejected });
-
-  const strokeColor =
-    status === "Verified"
-      ? "var(--ink)"
-      : isPending
-        ? "var(--pending)"
-        : isRejected
-          ? "var(--rejected)"
-          : "var(--expired)";
-
-  const badgeClass =
-    status === "Verified"
-      ? "border-verified text-verified"
-      : isPending
-        ? "border-pending text-pending"
-        : isRejected
-          ? "border-rejected text-rejected"
-          : "border-expired text-expired";
 
   return (
     <div className="inline-flex items-center gap-3">
@@ -69,7 +75,7 @@ export function OfferPrint({
             key={`${arc.ringIndex}-${idx}`}
             d={arc.d}
             fill="none"
-            stroke={strokeColor}
+            stroke={STROKE_COLOR[status]}
             strokeWidth={size === 160 ? 2.2 : 2.8}
             strokeLinecap="round"
             strokeDasharray={isPending ? "5 5" : undefined}
@@ -97,16 +103,10 @@ export function OfferPrint({
       </svg>
 
       <span
-        className={`inline-flex items-center gap-1.5 rounded-[4px] border bg-sheet px-2.5 py-0.5 text-[12.8px] font-medium ${badgeClass}`}
+        className={`inline-flex items-center gap-1.5 rounded-[4px] border bg-sheet px-2.5 py-0.5 text-[12.8px] font-medium ${BADGE_CLASS[status]}`}
       >
         <span aria-hidden="true">
-          {status === "Verified"
-            ? "●"
-            : isPending
-              ? "◐"
-              : isRejected
-                ? "✕"
-                : "○"}
+          {BADGE_GLYPH[status]}
         </span>
         <span>{status}</span>
       </span>

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { useActionToast } from "@/components/ToastProvider";
-import { decideCaseAction } from "@/server/actions/fraud";
+import { decideCaseAction } from "@/server/actions/fraud-admin";
 
 export function AdminCaseDecisionForm({ caseId }: { caseId: string }) {
   const [state, action, pending] = useActionState(decideCaseAction, null);

@@ -5,7 +5,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { useActionToast } from "@/components/ToastProvider";
 import { CONSENT_DEFAULT_DAYS, CONSENT_MAX_DAYS } from "@/lib/constants";
 import { CONSENT_FIELD_LABELS, CONSENT_FIELDS } from "@/lib/consent/fields";
-import { createShareLinkAction } from "@/server/actions/consent";
+import { createShareLinkAction } from "@/server/actions/share-links";
 
 export function ShareLinkForm({
   offers,

@@ -2,236 +2,184 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { OtpStep } from "@/components/auth/OtpStep";
+import { FormError, TextField, type FormErrorInfo } from "@/components/forms/TextField";
 import { useActionToast } from "@/components/ToastProvider";
-import { startSignupAction, verifySignupOtpAction } from "@/server/actions/auth";
+import { startSignupAction, verifySignupOtpAction } from "@/server/actions/auth/signup";
 
+type Flow = "candidate" | "staff";
+
+const LINK_PRIMARY =
+  "inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white";
+const LINK_SECONDARY =
+  "inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-5 py-2 text-[14px] font-medium text-ink";
+
+function waitingText(count: number): string {
+  return `${count} verification request${count === 1 ? " is" : "s are"} waiting for your domain.`;
+}
+
+function SignupDone({
+  message,
+  redirectTo,
+  showRegisterOrgLink,
+  waitingCount,
+}: {
+  message: string;
+  redirectTo: string;
+  showRegisterOrgLink: boolean;
+  waitingCount: number | undefined;
+}) {
+  return (
+    <div className="space-y-4">
+      <div role="status" className="rounded-[4px] border border-verified bg-sheet p-4 text-[14px] text-verified">
+        {message}
+      </div>
+      {waitingCount ? <p className="text-[14px] text-ink">{waitingText(waitingCount)}</p> : null}
+      <div className="flex flex-wrap gap-3">
+        <Link href={redirectTo} className={LINK_PRIMARY}>
+          Continue to log in
+        </Link>
+        {showRegisterOrgLink ? (
+          <Link href="/register-company" className={LINK_SECONDARY}>
+            Register your company
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function FlowChoice({ flow, onChange }: { flow: Flow; onChange: (flow: Flow) => void }) {
+  const options: { value: Flow; label: string }[] = [
+    { value: "candidate", label: "I'm looking at offers" },
+    { value: "staff", label: "I hire for a company" },
+  ];
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-[14px] font-medium text-ink">How will you use Offerprint?</legend>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            aria-pressed={flow === o.value}
+            className={`min-h-11 rounded-[4px] border px-3 py-2 text-left text-[14px] font-medium ${
+              flow === o.value ? "border-stamp bg-paper text-stamp" : "border-rule bg-sheet text-ink"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function DetailsStep({
+  action,
+  error,
+  pending,
+}: {
+  action: (formData: FormData) => void;
+  error: FormErrorInfo | null;
+  pending: boolean;
+}) {
+  const [flow, setFlow] = useState<Flow>("candidate");
+  const errorId = "signup-error";
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="flow" value={flow} />
+      <FlowChoice flow={flow} onChange={setFlow} />
+      <FormError id={errorId} error={error} />
+      <TextField id="signup-name" name="name" label="Full name" type="text" required maxLength={120} error={error} errorId={errorId} />
+      <TextField
+        id="signup-email"
+        name="email"
+        label={flow === "candidate" ? "Personal email" : "Work email"}
+        type="email"
+        required
+        maxLength={254}
+        error={error}
+        errorId={errorId}
+      />
+      <TextField id="signup-phone" name="phone" label="Phone number" type="tel" required placeholder="+91 9876543210" error={error} errorId={errorId} />
+      {flow === "staff" ? (
+        <TextField
+          id="signup-designation"
+          name="designation"
+          label="Role or designation"
+          type="text"
+          required
+          maxLength={120}
+          placeholder="HR Manager"
+          error={error}
+          errorId={errorId}
+        />
+      ) : null}
+      <TextField
+        id="signup-password"
+        name="password"
+        label="Password"
+        type="password"
+        required
+        minLength={8}
+        maxLength={128}
+        autoComplete="new-password"
+        error={error}
+        errorId={errorId}
+      />
+      <button
+        type="submit"
+        disabled={pending}
+        className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white hover:opacity-95 disabled:opacity-60"
+      >
+        {pending ? "Sending code..." : "Send verification code"}
+      </button>
+    </form>
+  );
+}
+
+/** Candidate and staff signup: details, then email code, then a confirmation with next steps. */
 export function SignupForm() {
-  const [flow, setFlow] = useState<"candidate" | "staff">("candidate");
   const [startState, startAction, startPending] = useActionState(startSignupAction, null);
   const [verifyState, verifyAction, verifyPending] = useActionState(verifySignupOtpAction, null);
-
   useActionToast(startState);
   useActionToast(verifyState, "Account verified");
 
   if (verifyState?.ok) {
+    const d = verifyState.data;
     return (
-      <div className="space-y-4">
-        <div
-          role="status"
-          className="rounded-[4px] border border-verified bg-sheet p-4 text-[14px] text-verified"
-        >
-          {verifyState.data.message}
-        </div>
-        {typeof verifyState.data.waitingVerificationCount === "number" &&
-        verifyState.data.waitingVerificationCount > 0 ? (
-          <p className="text-[14px] text-ink">
-            {verifyState.data.waitingVerificationCount} verification request
-            {verifyState.data.waitingVerificationCount === 1 ? " is" : "s are"} waiting for your
-            domain.
-          </p>
-        ) : null}
-        <div className="flex flex-wrap gap-3">
-          <Link
-            href={verifyState.data.redirectTo}
-            className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white"
-          >
-            Continue to log in
-          </Link>
-          {verifyState.data.showRegisterOrgLink ? (
-            <Link
-              href="/register-company"
-              className="inline-flex min-h-11 items-center rounded-[4px] border border-rule bg-sheet px-5 py-2 text-[14px] font-medium text-ink"
-            >
-              Register your company
-            </Link>
-          ) : null}
-        </div>
-      </div>
+      <SignupDone
+        message={d.message}
+        redirectTo={d.redirectTo}
+        showRegisterOrgLink={Boolean(d.showRegisterOrgLink)}
+        waitingCount={d.waitingVerificationCount}
+      />
     );
   }
-
   if (startState?.ok) {
+    const warning = startState.data.collegeWarning;
     return (
-      <form action={verifyAction} className="space-y-4">
-        <input type="hidden" name="email" value={startState.data.email} />
-
-        <div
-          role="status"
-          className="rounded-[4px] border border-rule bg-paper p-3 text-[14px] text-ink"
-        >
-          {startState.data.message}
-        </div>
-
-        {startState.data.collegeWarning ? (
-          <div
-            role="note"
-            className="rounded-[4px] border border-pending bg-sheet p-3 text-[14px] text-pending"
-          >
-            {startState.data.collegeWarning}
-          </div>
-        ) : null}
-
-        {verifyState && !verifyState.ok ? (
-          <div
-            role="alert"
-            className="rounded-[4px] border border-rejected bg-sheet p-3 text-[14px] text-rejected"
-          >
-            {verifyState.error.message}
-          </div>
-        ) : null}
-
-        <div>
-          <label htmlFor="signup-otp" className="block text-[14px] font-medium text-ink">
-            6-digit code
-          </label>
-          <input
-            id="signup-otp"
-            name="otp"
-            type="text"
-            inputMode="numeric"
-            pattern="\d{6}"
-            maxLength={6}
-            required
-            placeholder="123456"
-            className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 font-mono text-[16px] text-ink"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={verifyPending}
-          className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white hover:opacity-95 disabled:opacity-60"
-        >
-          {verifyPending ? "Verifying..." : "Verify email and create account"}
-        </button>
-      </form>
+      <OtpStep
+        action={verifyAction}
+        email={startState.data.email}
+        message={startState.data.message}
+        error={verifyState && !verifyState.ok ? verifyState.error : null}
+        pending={verifyPending}
+        idPrefix="signup"
+        submitLabel="Verify email and create account"
+        extra={
+          warning ? (
+            <div role="note" className="rounded-[4px] border border-pending bg-sheet p-3 text-[14px] text-pending">
+              {warning}
+            </div>
+          ) : null
+        }
+      />
     );
   }
-
   return (
-    <form action={startAction} className="space-y-4">
-      <input type="hidden" name="flow" value={flow} />
-
-      <fieldset className="space-y-2">
-        <legend className="text-[14px] font-medium text-ink">How will you use Offerprint?</legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => setFlow("candidate")}
-            aria-pressed={flow === "candidate"}
-            className={`min-h-11 rounded-[4px] border px-3 py-2 text-left text-[14px] font-medium ${
-              flow === "candidate"
-                ? "border-stamp bg-paper text-stamp"
-                : "border-rule bg-sheet text-ink"
-            }`}
-          >
-            I&apos;m looking at offers
-          </button>
-          <button
-            type="button"
-            onClick={() => setFlow("staff")}
-            aria-pressed={flow === "staff"}
-            className={`min-h-11 rounded-[4px] border px-3 py-2 text-left text-[14px] font-medium ${
-              flow === "staff"
-                ? "border-stamp bg-paper text-stamp"
-                : "border-rule bg-sheet text-ink"
-            }`}
-          >
-            I hire for a company
-          </button>
-        </div>
-      </fieldset>
-
-      {startState && !startState.ok ? (
-        <div
-          role="alert"
-          className="rounded-[4px] border border-rejected bg-sheet p-3 text-[14px] text-rejected"
-        >
-          {startState.error.message}
-        </div>
-      ) : null}
-
-      <div>
-        <label htmlFor="signup-name" className="block text-[14px] font-medium text-ink">
-          Full name
-        </label>
-        <input
-          id="signup-name"
-          name="name"
-          type="text"
-          required
-          maxLength={120}
-          className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px] text-ink"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="signup-email" className="block text-[14px] font-medium text-ink">
-          {flow === "candidate" ? "Personal email" : "Work email"}
-        </label>
-        <input
-          id="signup-email"
-          name="email"
-          type="email"
-          required
-          maxLength={254}
-          className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px] text-ink"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="signup-phone" className="block text-[14px] font-medium text-ink">
-          Phone number
-        </label>
-        <input
-          id="signup-phone"
-          name="phone"
-          type="tel"
-          required
-          placeholder="+91 9876543210"
-          className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px] text-ink"
-        />
-      </div>
-
-      {flow === "staff" ? (
-        <div>
-          <label htmlFor="signup-designation" className="block text-[14px] font-medium text-ink">
-            Role or designation
-          </label>
-          <input
-            id="signup-designation"
-            name="designation"
-            type="text"
-            required
-            maxLength={120}
-            placeholder="HR Manager"
-            className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px] text-ink"
-          />
-        </div>
-      ) : null}
-
-      <div>
-        <label htmlFor="signup-password" className="block text-[14px] font-medium text-ink">
-          Password
-        </label>
-        <input
-          id="signup-password"
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          maxLength={128}
-          className="mt-1.5 block min-h-11 w-full rounded-[4px] border border-rule bg-sheet px-3 py-2 text-[14px] text-ink"
-        />
-      </div>
-
-      <button
-        type="submit"
-        disabled={startPending}
-        className="inline-flex min-h-11 items-center rounded-[4px] bg-stamp px-5 py-2 text-[14px] font-medium text-white hover:opacity-95 disabled:opacity-60"
-      >
-        {startPending ? "Sending code..." : "Send verification code"}
-      </button>
-    </form>
+    <DetailsStep action={startAction} error={startState && !startState.ok ? startState.error : null} pending={startPending} />
   );
 }

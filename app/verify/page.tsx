@@ -1,12 +1,17 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LookupMessage } from "@/components/verify/LookupMessage";
 import { getDb } from "@/server/db";
 import { offer } from "@/server/db/schema";
 import { checkRateLimit } from "@/server/rate-limit";
 
 export const instant = false;
+
+async function clientIp(): Promise<string> {
+  const h = await headers();
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+}
 
 export default async function VerifyLookupPage({
   searchParams,
@@ -19,45 +24,23 @@ export default async function VerifyLookupPage({
 
   if (!code || !email) {
     return (
-      <div className="min-h-screen bg-paper text-ink">
-        <main id="main-content" className="mx-auto max-w-lg px-4 py-12">
-          <h1 className="text-[25px] font-semibold text-ink">Check an offer letter</h1>
-          <p className="mt-2 text-[14px] text-muted-ink">
-            Both the offer code and the candidate email are required to look up an offer.
-          </p>
-          <Link href="/" className="mt-4 inline-block text-[14px] text-stamp underline">
-            Back to Offerprint
-          </Link>
-        </main>
-      </div>
+      <LookupMessage
+        title="Check an offer letter"
+        body="Both the offer code and the candidate email are required to look up an offer."
+        link={{ href: "/", label: "Back to Offerprint" }}
+      />
     );
   }
 
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  const rl = await checkRateLimit("verifyPage", ip);
+  const rl = await checkRateLimit("verifyPage", await clientIp());
   if (!rl.allowed) {
-    return (
-      <div className="min-h-screen bg-paper text-ink">
-        <main id="main-content" className="mx-auto max-w-lg px-4 py-12">
-          <h1 className="text-[25px] font-semibold text-ink">Too many checks</h1>
-          <p className="mt-2 text-[14px] text-muted-ink">Wait a few minutes and try again.</p>
-        </main>
-      </div>
-    );
+    return <LookupMessage title="Too many checks" body="Wait a few minutes and try again." />;
   }
 
-  const db = getDb();
-  const [matched] = await db
+  const [matched] = await getDb()
     .select({ verifyToken: offer.verifyToken })
     .from(offer)
-    .where(
-      and(
-        eq(offer.code, code),
-        eq(offer.candidateEmail, email),
-        isNull(offer.deletedAt),
-      ),
-    )
+    .where(and(eq(offer.code, code), eq(offer.candidateEmail, email), isNull(offer.deletedAt)))
     .limit(1);
 
   if (matched) {
@@ -65,16 +48,10 @@ export default async function VerifyLookupPage({
   }
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      <main id="main-content" className="mx-auto max-w-lg px-4 py-12">
-        <h1 className="text-[25px] font-semibold text-ink">No matching offer found</h1>
-        <p className="mt-2 text-[14px] text-muted-ink">
-          Check that both the offer code and candidate email match what appears on the letter.
-        </p>
-        <Link href="/" className="mt-4 inline-block text-[14px] text-stamp underline">
-          Try another check
-        </Link>
-      </main>
-    </div>
+    <LookupMessage
+      title="No matching offer found"
+      body="Check that both the offer code and candidate email match what appears on the letter."
+      link={{ href: "/", label: "Try another check" }}
+    />
   );
 }
