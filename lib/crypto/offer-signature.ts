@@ -19,7 +19,7 @@ export interface OfferSignaturePayload {
 }
 
 /** Builds the canonical JSON string for an offer's Ed25519 signature payload. */
-export function buildCanonicalOfferPayload(payload: OfferSignaturePayload): string {
+function buildCanonicalOfferPayload(payload: OfferSignaturePayload): string {
   return canonicalJson({
     version: payload.version,
     code: payload.code,

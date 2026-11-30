@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
+import type { z } from "zod";
 import {
   explanationOutputSchema,
   offerLetterExtractionSchema,
@@ -14,8 +14,8 @@ import { getEnv } from "@/lib/env";
 import { getDb } from "@/server/db";
 import { aiCache } from "@/server/db/schema";
 
-export const EXTRACT_PROMPT_VERSION = 1;
-export const EXPLAIN_PROMPT_VERSION = 1;
+const EXTRACT_PROMPT_VERSION = 1;
+const EXPLAIN_PROMPT_VERSION = 1;
 const AI_TIMEOUT_MS = 30_000;
 
 export type AiCallResult<T> =
@@ -118,6 +118,12 @@ function isRetryableError(error: unknown): boolean {
   );
 }
 
+const UNAVAILABLE_MESSAGE = "Reading the letter failed. Try again in a minute.";
+
+function unavailable(message: string = UNAVAILABLE_MESSAGE): AiCallResult<never> {
+  return { ok: false, error: { code: "AI_UNAVAILABLE", message } };
+}
+
 /** Calls Gemini with a 30s timeout and a single retry on the fallback model for transient errors. */
 export async function callGeminiStructuredWithRetry<T>(params: {
   ai: Pick<GoogleGenAI, "models">;
@@ -132,55 +138,84 @@ export async function callGeminiStructuredWithRetry<T>(params: {
   const timeoutMs = params.timeoutMs ?? AI_TIMEOUT_MS;
 
   const attempt = async (model: string): Promise<T> => {
-    const response = await Promise.race([
-      params.ai.models.generateContent({
-        model,
-        contents: params.contents as Parameters<typeof params.ai.models.generateContent>[0]["contents"],
-        config: {
-          systemInstruction: params.systemInstruction,
-          responseMimeType: "application/json",
-          responseSchema: params.responseSchema,
-        },
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("AI request timeout")), timeoutMs),
-      ),
-    ]);
-
-    const rawJson: unknown = JSON.parse(response.text ?? "");
-    return params.zodSchema.parse(rawJson);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const response = await Promise.race([
+        params.ai.models.generateContent({
+          model,
+          contents: params.contents as Parameters<typeof params.ai.models.generateContent>[0]["contents"],
+          config: {
+            systemInstruction: params.systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: params.responseSchema,
+          },
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("AI request timeout")), timeoutMs);
+        }),
+      ]);
+      const rawJson: unknown = JSON.parse(response.text ?? "");
+      return params.zodSchema.parse(rawJson);
+    } finally {
+      clearTimeout(timer);
+    }
   };
 
   try {
-    const data = await attempt(params.primaryModel);
-    return { ok: true, data };
+    return { ok: true, data: await attempt(params.primaryModel) };
   } catch (err) {
-    if (isRetryableError(err) && params.fallbackModel && params.fallbackModel !== params.primaryModel) {
-      try {
-        const data = await attempt(params.fallbackModel);
-        return { ok: true, data };
-      } catch {
-        return {
-          ok: false,
-          error: {
-            code: "AI_UNAVAILABLE",
-            message: "Reading the letter failed. Try again in a minute.",
-          },
-        };
-      }
+    const canRetry =
+      isRetryableError(err) && params.fallbackModel && params.fallbackModel !== params.primaryModel;
+    if (!canRetry) return unavailable();
+    try {
+      return { ok: true, data: await attempt(params.fallbackModel) };
+    } catch {
+      return unavailable();
     }
-    return {
-      ok: false,
-      error: {
-        code: "AI_UNAVAILABLE",
-        message: "Reading the letter failed. Try again in a minute.",
-      },
-    };
   }
 }
 
 function cacheKey(parts: string[]): string {
   return createHash("sha256").update(parts.join("|"), "utf8").digest("hex");
+}
+
+interface CachedCallParams<T> {
+  key: string;
+  model: string;
+  fallbackModel: string;
+  contents: unknown;
+  systemInstruction: string;
+  responseSchema: Schema;
+  zodSchema: z.ZodType<T>;
+}
+
+/** Returns a valid cached AI result for the key, or calls Gemini and stores a successful result. */
+async function callWithCache<T>(params: CachedCallParams<T>): Promise<AiCallResult<T>> {
+  const env = getEnv();
+  const db = getDb();
+  const [cached] = await db.select().from(aiCache).where(eq(aiCache.key, params.key)).limit(1);
+  if (cached) {
+    const parsed = params.zodSchema.safeParse(cached.value);
+    if (parsed.success) {
+      return { ok: true, data: parsed.data };
+    }
+  }
+
+  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  const result = await callGeminiStructuredWithRetry({
+    ai,
+    primaryModel: params.model,
+    fallbackModel: params.fallbackModel,
+    contents: params.contents,
+    systemInstruction: params.systemInstruction,
+    responseSchema: params.responseSchema,
+    zodSchema: params.zodSchema,
+  });
+
+  if (result.ok) {
+    await db.insert(aiCache).values({ key: params.key, value: result.data }).onConflictDoNothing();
+  }
+  return result;
 }
 
 /** Extracts structured fields and scam signals from an uploaded offer letter using Gemini + ai_cache. */
@@ -191,54 +226,21 @@ export async function extractOfferLetterWithAi(params: {
 }): Promise<AiCallResult<OfferLetterExtraction>> {
   const env = getEnv();
   if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
-    return {
-      ok: false,
-      error: { code: "AI_UNAVAILABLE", message: "Reading the letter failed. Try again in a minute." },
-    };
+    return unavailable();
   }
 
-  const key = cacheKey([
-    "extract",
-    env.GEMINI_MODEL,
-    String(EXTRACT_PROMPT_VERSION),
-    params.fileSha256,
-  ]);
-  const db = getDb();
-  const [cached] = await db.select().from(aiCache).where(eq(aiCache.key, key)).limit(1);
-  if (cached) {
-    const parsed = offerLetterExtractionSchema.safeParse(cached.value);
-    if (parsed.success) {
-      return { ok: true, data: parsed.data };
-    }
-  }
-
-  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-  const result = await callGeminiStructuredWithRetry({
-    ai,
-    primaryModel: env.GEMINI_MODEL,
+  return callWithCache({
+    key: cacheKey(["extract", env.GEMINI_MODEL, String(EXTRACT_PROMPT_VERSION), params.fileSha256]),
+    model: env.GEMINI_MODEL,
     fallbackModel: env.GEMINI_FALLBACK_MODEL || env.GEMINI_MODEL,
     contents: [
-      {
-        inlineData: {
-          mimeType: params.mimeType,
-          data: params.fileBytes.toString("base64"),
-        },
-      },
+      { inlineData: { mimeType: params.mimeType, data: params.fileBytes.toString("base64") } },
       "Extract the offer letter in the attached file.",
     ],
     systemInstruction: EXTRACT_SYSTEM_INSTRUCTION,
     responseSchema: extractionResponseSchema,
     zodSchema: offerLetterExtractionSchema,
   });
-
-  if (result.ok) {
-    await db
-      .insert(aiCache)
-      .values({ key, value: result.data })
-      .onConflictDoNothing();
-  }
-
-  return result;
 }
 
 /** Generates a plain-English explanation of computed verification checks using Gemini + ai_cache. */
@@ -249,40 +251,17 @@ export async function explainChecksWithAi(inputPayload: {
 }): Promise<AiCallResult<ExplanationOutput>> {
   const env = getEnv();
   if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
-    return {
-      ok: false,
-      error: { code: "AI_UNAVAILABLE", message: "Explaining the result failed. Try again in a minute." },
-    };
+    return unavailable("Explaining the result failed. Try again in a minute.");
   }
 
   const inputJson = JSON.stringify(inputPayload);
-  const key = cacheKey(["explain", env.GEMINI_MODEL, String(EXPLAIN_PROMPT_VERSION), inputJson]);
-  const db = getDb();
-  const [cached] = await db.select().from(aiCache).where(eq(aiCache.key, key)).limit(1);
-  if (cached) {
-    const parsed = explanationOutputSchema.safeParse(cached.value);
-    if (parsed.success) {
-      return { ok: true, data: parsed.data };
-    }
-  }
-
-  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-  const result = await callGeminiStructuredWithRetry({
-    ai,
-    primaryModel: env.GEMINI_MODEL,
+  return callWithCache({
+    key: cacheKey(["explain", env.GEMINI_MODEL, String(EXPLAIN_PROMPT_VERSION), inputJson]),
+    model: env.GEMINI_MODEL,
     fallbackModel: env.GEMINI_FALLBACK_MODEL || env.GEMINI_MODEL,
     contents: `Explain these computed check results:\n<check_results>\n${inputJson}\n</check_results>`,
     systemInstruction: EXPLAIN_SYSTEM_INSTRUCTION,
     responseSchema: explanationResponseSchema,
     zodSchema: explanationOutputSchema,
   });
-
-  if (result.ok) {
-    await db
-      .insert(aiCache)
-      .values({ key, value: result.data })
-      .onConflictDoNothing();
-  }
-
-  return result;
 }

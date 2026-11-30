@@ -67,3 +67,15 @@ describe("parseEnv", () => {
     expect(dev.SMTP_PORT).toBe(587);
   });
 });
+
+describe("parseEnv optional admin fields", () => {
+  it("treats blank optional email and password as unset", () => {
+    const parsed = parseEnv({ ...validProdEnv, PLATFORM_ADMIN_EMAIL: " ", DEMO_PASSWORD: "" });
+    expect(parsed.PLATFORM_ADMIN_EMAIL).toBeUndefined();
+    expect(parsed.DEMO_PASSWORD).toBeUndefined();
+  });
+  it("rejects a malformed admin email or short password", () => {
+    expect(() => parseEnv({ ...validProdEnv, PLATFORM_ADMIN_EMAIL: "nope" })).toThrow(/PLATFORM_ADMIN_EMAIL/);
+    expect(() => parseEnv({ ...validProdEnv, PLATFORM_ADMIN_PASSWORD: "short" })).toThrow(/PLATFORM_ADMIN_PASSWORD/);
+  });
+});

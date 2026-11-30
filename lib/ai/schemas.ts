@@ -72,5 +72,3 @@ export const caseSummaryOutputSchema = z
     openQuestions: z.array(z.string().max(200)).max(4),
   })
   .strict();
-
-export type CaseSummaryOutput = z.infer<typeof caseSummaryOutputSchema>;

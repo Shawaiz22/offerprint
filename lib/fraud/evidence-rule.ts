@@ -1,6 +1,3 @@
-import type { KeyFactWithVerification } from "@/lib/ai/case-fact-check";
-export type { KeyFactWithVerification };
-
 export type CaseDecision = "dismissed" | "warning" | "suspension" | "blacklist";
 export type EvidenceStrength = "proven" | "strong" | "weak";
 

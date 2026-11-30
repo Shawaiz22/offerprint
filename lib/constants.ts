@@ -4,9 +4,6 @@ export const K_ANONYMITY_MIN = 3;
 /** Maximum allowed upload size in bytes (2 MiB). */
 export const MAX_UPLOAD_BYTES = 2_097_152;
 
-/** Default batch undo window in minutes. */
-export const UNDO_WINDOW_DEFAULT_MIN = 10;
-
 /** Minimum configurable batch undo window in minutes. */
 export const UNDO_WINDOW_MIN = 5;
 
@@ -54,6 +51,3 @@ export const CTC_OUTLIER_MIN_POINTS = 5;
 
 /** Maximum tool-calling rounds for the AI case assistant. */
 export const MAX_AI_TOOL_ROUNDS = 5;
-
-/** Default page size for paginated lists. */
-export const PAGE_SIZE = 20;

@@ -10,7 +10,7 @@ export const ALL_PERMISSIONS = [
 
 export type Permission = (typeof ALL_PERMISSIONS)[number];
 
-export const TRUST_PERMISSIONS: readonly Permission[] = [
+const TRUST_PERMISSIONS: readonly Permission[] = [
   "issue_offers",
   "verify_offers",
   "check_candidates",

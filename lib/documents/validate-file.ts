@@ -1,10 +1,34 @@
 import { MAX_UPLOAD_BYTES } from "@/lib/constants";
 
-export type AllowedMime = "application/pdf" | "image/png" | "image/jpeg" | "image/webp";
+type AllowedMime = "application/pdf" | "image/png" | "image/jpeg" | "image/webp";
 
 export type FileValidationResult =
   | { ok: true; mime: AllowedMime; sizeBytes: number }
   | { ok: false; message: string };
+
+const MAGIC_SIGNATURES: ReadonlyArray<{ mime: AllowedMime; bytes: readonly number[] }> = [
+  { mime: "application/pdf", bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] },
+  { mime: "image/png", bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+  { mime: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
+];
+
+function startsWith(buffer: Buffer, bytes: readonly number[]): boolean {
+  return buffer.length >= bytes.length && bytes.every((b, i) => buffer[i] === b);
+}
+
+function isWebp(buffer: Buffer): boolean {
+  return (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  );
+}
+
+function detectMime(buffer: Buffer): AllowedMime | null {
+  const known = MAGIC_SIGNATURES.find((sig) => startsWith(buffer, sig.bytes));
+  if (known) return known.mime;
+  return isWebp(buffer) ? "image/webp" : null;
+}
 
 /** Validates uploaded file size and magic bytes (PDF, PNG, JPEG, or WebP only). */
 export function validateUploadedFile(buffer: Buffer): FileValidationResult {
@@ -15,45 +39,9 @@ export function validateUploadedFile(buffer: Buffer): FileValidationResult {
     return { ok: false, message: "File is too large. Upload a PDF, PNG, JPEG, or WebP under 2 MB." };
   }
 
-  // PDF: %PDF-
-  if (
-    buffer.length >= 5 &&
-    buffer[0] === 0x25 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x44 &&
-    buffer[3] === 0x46 &&
-    buffer[4] === 0x2d
-  ) {
-    return { ok: true, mime: "application/pdf", sizeBytes: buffer.length };
-  }
-
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    buffer.length >= 8 &&
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
-  ) {
-    return { ok: true, mime: "image/png", sizeBytes: buffer.length };
-  }
-
-  // JPEG: FF D8 FF
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { ok: true, mime: "image/jpeg", sizeBytes: buffer.length };
-  }
-
-  // WebP: RIFF....WEBP
-  if (
-    buffer.length >= 12 &&
-    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
-    buffer.subarray(8, 12).toString("ascii") === "WEBP"
-  ) {
-    return { ok: true, mime: "image/webp", sizeBytes: buffer.length };
+  const mime = detectMime(buffer);
+  if (mime) {
+    return { ok: true, mime, sizeBytes: buffer.length };
   }
 
   return {

@@ -3,7 +3,7 @@ import { MAX_CSV_ROWS } from "@/lib/constants";
 import { classifyEmailDomain } from "@/lib/domains/classify-email-domain";
 import { nameMatchesEmail } from "@/lib/offers/name-matches-email";
 
-export interface CsvOfferRow {
+interface CsvOfferRow {
   rowNumber: number;
   candidateName: string;
   candidateEmail: string;
@@ -48,9 +48,136 @@ function median(values: number[]): number {
     : sorted[mid];
 }
 
+type RawRow = Record<string, string>;
+
+function field(raw: RawRow, key: string): string {
+  return (raw[key] ?? "").trim();
+}
+
+interface ParsedMoney {
+  annualCtc: number | null;
+  annualFixed: number | null;
+  annualVariable: number | null;
+}
+
+function parseMoney(raw: RawRow): ParsedMoney {
+  return {
+    annualCtc: parseIntField(raw.annual_ctc),
+    annualFixed: parseIntField(raw.annual_fixed),
+    annualVariable: field(raw, "annual_variable") === "" ? 0 : parseIntField(raw.annual_variable),
+  };
+}
+
+/** Returns the blocking errors for one row (missing or malformed required fields). */
+function blockingFlags(row: CsvOfferRow, money: ParsedMoney): string[] {
+  const { annualCtc, annualFixed, annualVariable } = money;
+  const checks: Array<[boolean, string]> = [
+    [!row.candidateName, "Missing candidate_name"],
+    [!row.candidateEmail || !EMAIL_RE.test(row.candidateEmail), "Invalid or missing candidate_email"],
+    [!row.role, "Missing role"],
+    [annualCtc === null || annualCtc <= 0, "Invalid annual_ctc"],
+    [annualFixed === null || annualFixed < 0, "Invalid annual_fixed"],
+    [annualVariable === null || annualVariable < 0, "Invalid annual_variable"],
+    [!ISO_DATE_RE.test(row.offerDate), "Invalid offer_date (use YYYY-MM-DD)"],
+    [Boolean(row.joiningDate) && !ISO_DATE_RE.test(row.joiningDate ?? ""), "Invalid joining_date (use YYYY-MM-DD)"],
+    [Boolean(row.expiresOn) && !ISO_DATE_RE.test(row.expiresOn ?? ""), "Invalid expires_on (use YYYY-MM-DD)"],
+  ];
+  return checks.filter(([bad]) => bad).map(([, message]) => message);
+}
+
+/** Returns domain typo, disposable and name-mismatch flags for a well-formed email. */
+function emailFlags(row: CsvOfferRow): string[] {
+  if (!row.candidateEmail || !EMAIL_RE.test(row.candidateEmail)) return [];
+  const flags: string[] = [];
+  const domainClass = classifyEmailDomain(row.candidateEmail);
+  if (domainClass.kind === "typo") {
+    flags.push(`Possible typo domain (${domainClass.registrableDomain} -> ${domainClass.suggestion})`);
+  } else if (domainClass.kind === "disposable") {
+    flags.push("Disposable email domain");
+  }
+  if (row.candidateName && !nameMatchesEmail(row.candidateName, row.candidateEmail)) {
+    flags.push("Email may not belong to this person");
+  }
+  return flags;
+}
+
+/** Returns the advisory flags (duplicates, domain typos, name mismatch, CTC sum) for one row. */
+function advisoryFlags(row: CsvOfferRow, money: ParsedMoney, emailCount: number): string[] {
+  const flags: string[] = [];
+  if (row.candidateEmail && emailCount > 1) {
+    flags.push("Duplicate email in batch");
+  }
+  flags.push(...emailFlags(row));
+  const { annualCtc, annualFixed, annualVariable } = money;
+  if (
+    annualCtc !== null &&
+    annualFixed !== null &&
+    annualVariable !== null &&
+    annualFixed + annualVariable !== annualCtc
+  ) {
+    flags.push("CTC does not equal fixed + variable");
+  }
+  return flags;
+}
+
+function buildRow(raw: RawRow, index: number, emailCounts: Map<string, number>): CsvOfferRow {
+  const money = parseMoney(raw);
+  const row: CsvOfferRow = {
+    rowNumber: index + 2,
+    candidateName: field(raw, "candidate_name"),
+    candidateEmail: field(raw, "candidate_email").toLowerCase(),
+    role: field(raw, "role"),
+    location: field(raw, "location"),
+    annualCtc: money.annualCtc ?? 0,
+    annualFixed: money.annualFixed ?? 0,
+    annualVariable: money.annualVariable ?? 0,
+    offerDate: field(raw, "offer_date"),
+    joiningDate: field(raw, "joining_date") || null,
+    expiresOn: field(raw, "expires_on") || null,
+    flags: [],
+    hasBlockingError: false,
+  };
+  const blocking = blockingFlags(row, money);
+  row.hasBlockingError = blocking.length > 0;
+  row.flags = [
+    ...blocking,
+    ...advisoryFlags(row, money, emailCounts.get(row.candidateEmail) ?? 0),
+  ];
+  return row;
+}
+
+function countEmails(data: RawRow[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const raw of data) {
+    const email = field(raw, "candidate_email").toLowerCase();
+    if (email) {
+      counts.set(email, (counts.get(email) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+/** Flags rows whose CTC is more than 2x or less than 0.5x the batch median for the same role. */
+function flagOutliers(rows: CsvOfferRow[]): void {
+  const scored = rows.filter((row) => !row.hasBlockingError && row.role);
+  const byRole = new Map<string, number[]>();
+  for (const row of scored) {
+    const key = row.role.toLowerCase();
+    byRole.set(key, [...(byRole.get(key) ?? []), row.annualCtc]);
+  }
+  for (const row of scored) {
+    const list = byRole.get(row.role.toLowerCase()) ?? [];
+    if (list.length < 3) continue;
+    const med = median(list);
+    if (med > 0 && (row.annualCtc > med * 2 || row.annualCtc < med * 0.5)) {
+      row.flags.push("Outlier CTC for this role");
+    }
+  }
+}
+
 /** Parses and validates a CSV offer batch against schema, typo, duplicate, name-email, and outlier rules. */
 export function validateOfferBatchCsv(csvText: string): BatchValidationResult {
-  const parsed = Papa.parse<Record<string, string>>(csvText.trim(), {
+  const parsed = Papa.parse<RawRow>(csvText.trim(), {
     header: true,
     skipEmptyLines: true,
     transformHeader: (h) => h.trim().toLowerCase(),
@@ -67,132 +194,8 @@ export function validateOfferBatchCsv(csvText: string): BatchValidationResult {
     };
   }
 
-  const emailCounts = new Map<string, number>();
-  for (const raw of parsed.data) {
-    const email = (raw.candidate_email ?? "").trim().toLowerCase();
-    if (email) {
-      emailCounts.set(email, (emailCounts.get(email) ?? 0) + 1);
-    }
-  }
-
-  const rows: CsvOfferRow[] = parsed.data.map((raw, index) => {
-    const rowNumber = index + 2;
-    const candidateName = (raw.candidate_name ?? "").trim();
-    const candidateEmail = (raw.candidate_email ?? "").trim().toLowerCase();
-    const role = (raw.role ?? "").trim();
-    const location = (raw.location ?? "").trim();
-    const annualCtc = parseIntField(raw.annual_ctc);
-    const annualFixed = parseIntField(raw.annual_fixed);
-    const annualVariable =
-      (raw.annual_variable ?? "").trim() === "" ? 0 : parseIntField(raw.annual_variable);
-    const offerDate = (raw.offer_date ?? "").trim();
-    const joiningDate = (raw.joining_date ?? "").trim() || null;
-    const expiresOn = (raw.expires_on ?? "").trim() || null;
-
-    const flags: string[] = [];
-    let hasBlockingError = false;
-
-    if (!candidateName) {
-      flags.push("Missing candidate_name");
-      hasBlockingError = true;
-    }
-    if (!candidateEmail || !EMAIL_RE.test(candidateEmail)) {
-      flags.push("Invalid or missing candidate_email");
-      hasBlockingError = true;
-    }
-    if (!role) {
-      flags.push("Missing role");
-      hasBlockingError = true;
-    }
-    if (annualCtc === null || annualCtc <= 0) {
-      flags.push("Invalid annual_ctc");
-      hasBlockingError = true;
-    }
-    if (annualFixed === null || annualFixed < 0) {
-      flags.push("Invalid annual_fixed");
-      hasBlockingError = true;
-    }
-    if (annualVariable === null || annualVariable < 0) {
-      flags.push("Invalid annual_variable");
-      hasBlockingError = true;
-    }
-    if (!ISO_DATE_RE.test(offerDate)) {
-      flags.push("Invalid offer_date (use YYYY-MM-DD)");
-      hasBlockingError = true;
-    }
-    if (joiningDate && !ISO_DATE_RE.test(joiningDate)) {
-      flags.push("Invalid joining_date (use YYYY-MM-DD)");
-      hasBlockingError = true;
-    }
-    if (expiresOn && !ISO_DATE_RE.test(expiresOn)) {
-      flags.push("Invalid expires_on (use YYYY-MM-DD)");
-      hasBlockingError = true;
-    }
-
-    if (candidateEmail && (emailCounts.get(candidateEmail) ?? 0) > 1) {
-      flags.push("Duplicate email in batch");
-    }
-
-    if (candidateEmail && EMAIL_RE.test(candidateEmail)) {
-      const domainClass = classifyEmailDomain(candidateEmail);
-      if (domainClass.kind === "typo") {
-        flags.push(`Possible typo domain (${domainClass.registrableDomain} -> ${domainClass.suggestion})`);
-      } else if (domainClass.kind === "disposable") {
-        flags.push("Disposable email domain");
-      }
-      if (candidateName && !nameMatchesEmail(candidateName, candidateEmail)) {
-        flags.push("Email may not belong to this person");
-      }
-    }
-
-    if (
-      annualCtc !== null &&
-      annualFixed !== null &&
-      annualVariable !== null &&
-      annualFixed + annualVariable !== annualCtc
-    ) {
-      flags.push("CTC does not equal fixed + variable");
-    }
-
-    return {
-      rowNumber,
-      candidateName,
-      candidateEmail,
-      role,
-      location,
-      annualCtc: annualCtc ?? 0,
-      annualFixed: annualFixed ?? 0,
-      annualVariable: annualVariable ?? 0,
-      offerDate,
-      joiningDate,
-      expiresOn,
-      flags,
-      hasBlockingError,
-    };
-  });
-
-  // Outlier CTC check (>2x or <0.5x batch median for the same role)
-  const roleCtcMap = new Map<string, number[]>();
-  for (const row of rows) {
-    if (!row.hasBlockingError && row.role) {
-      const key = row.role.toLowerCase();
-      const list = roleCtcMap.get(key) ?? [];
-      list.push(row.annualCtc);
-      roleCtcMap.set(key, list);
-    }
-  }
-
-  for (const row of rows) {
-    if (!row.hasBlockingError && row.role) {
-      const list = roleCtcMap.get(row.role.toLowerCase()) ?? [];
-      if (list.length >= 3) {
-        const med = median(list);
-        if (med > 0 && (row.annualCtc > med * 2 || row.annualCtc < med * 0.5)) {
-          row.flags.push("Outlier CTC for this role");
-        }
-      }
-    }
-  }
-
+  const emailCounts = countEmails(parsed.data);
+  const rows = parsed.data.map((raw, index) => buildRow(raw, index, emailCounts));
+  flagOutliers(rows);
   return { rows, totalRows: rows.length, blockingError: null };
 }

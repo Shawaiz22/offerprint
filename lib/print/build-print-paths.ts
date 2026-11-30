@@ -5,26 +5,26 @@ export interface PrintArc {
   ringIndex: number;
 }
 
-function polarToCartesian(cx: number, cy: number, rx: number, ry: number, deg: number) {
+interface Ellipse {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+}
+
+function polarToCartesian(e: Ellipse, deg: number) {
   const rad = (deg * Math.PI) / 180;
   return {
-    x: Number((cx + rx * Math.cos(rad)).toFixed(2)),
-    y: Number((cy + ry * Math.sin(rad)).toFixed(2)),
+    x: Number((e.cx + e.rx * Math.cos(rad)).toFixed(2)),
+    y: Number((e.cy + e.ry * Math.sin(rad)).toFixed(2)),
   };
 }
 
-function describeEllipticalArc(
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  startDeg: number,
-  sweepDeg: number,
-): string {
-  const start = polarToCartesian(cx, cy, rx, ry, startDeg);
-  const end = polarToCartesian(cx, cy, rx, ry, startDeg + sweepDeg);
+function describeEllipticalArc(e: Ellipse, startDeg: number, sweepDeg: number): string {
+  const start = polarToCartesian(e, startDeg);
+  const end = polarToCartesian(e, startDeg + sweepDeg);
   const largeArcFlag = sweepDeg > 180 ? 1 : 0;
-  return `M ${start.x} ${start.y} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`;
+  return `M ${start.x} ${start.y} A ${e.rx.toFixed(2)} ${e.ry.toFixed(2)} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`;
 }
 
 /** Generates 11 deterministic concentric elliptical thumbprint arcs from a hash or seed string. */
@@ -50,7 +50,7 @@ export function buildPrintPaths(
     const primarySweep = Math.min(295, Math.max(110, 360 - gapDeg - (b3 % 45)));
 
     arcs.push({
-      d: describeEllipticalArc(cx, cy, rx, ry, startDeg, primarySweep),
+      d: describeEllipticalArc({ cx, cy, rx, ry }, startDeg, primarySweep),
       ringIndex: i,
     });
 
@@ -59,7 +59,7 @@ export function buildPrintPaths(
       const secondStart = (startDeg + primarySweep + gapDeg * 0.6) % 360;
       const secondSweep = Math.max(25, Math.min(70, 360 - primarySweep - gapDeg));
       arcs.push({
-        d: describeEllipticalArc(cx, cy, rx, ry, secondStart, secondSweep),
+        d: describeEllipticalArc({ cx, cy, rx, ry }, secondStart, secondSweep),
         ringIndex: i,
       });
     }
